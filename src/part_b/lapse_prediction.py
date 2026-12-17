@@ -74,24 +74,10 @@ FEATURES = NUMERIC + CATEGORICAL
 
 def load_data():
 
-    customers = pd.read_csv(CUSTOMERS_FILE)
-    orders = pd.read_csv(ORDERS_FILE)
+    # Restore the original project inputs, including the Part A group medians.
     products = pd.read_csv(PRODUCTS_FILE)
-
-    orders["order_ts"] = pd.to_datetime(
-        orders["order_ts"], errors="coerce"
-    )
-
-    for col in [
-        "order_amount", "discount_pct", "delivery_minutes"
-    ]:
-        orders[col] = pd.to_numeric(
-            orders[col], errors="coerce"
-        )
-
-    customers["signup_date"] = pd.to_datetime(
-        customers["signup_date"], errors="coerce"
-    )
+    customers = pd.read_csv(CUSTOMERS_FILE, parse_dates=["signup_date"])
+    orders = pd.read_csv(ORDERS_FILE, parse_dates=["order_ts"])
 
     if orders["order_ts"].isna().any():
         raise ValueError("Invalid order timestamps found.")
@@ -225,6 +211,7 @@ def build_dataset(customers, orders, products):
     assert "is_premium" not in FEATURES
 
     # Expected reference checks.
+    assert features[FEATURES].notna().all().all(), "Missing lapse predictors"
     assert len(features) == 1156
     assert int(features["lapsed"].sum()) == 443
 
@@ -255,67 +242,6 @@ def create_preprocessor():
         ("categorical", categorical_pipeline, CATEGORICAL)
     ])
 
-
-def verify_preprocessing(preprocessor, X_train, X_test, X):
-
-    audit = clone(preprocessor)
-
-    train_transformed = audit.fit_transform(X_train)
-    test_transformed = audit.transform(X_test)
-
-    # Verify that the transformed matrices contain no missing values.
-    for name, matrix in [
-        ("Training", train_transformed),
-        ("Testing", test_transformed)
-    ]:
-        values = (
-            matrix.toarray()
-            if hasattr(matrix, "toarray")
-            else np.asarray(matrix)
-        )
-
-        assert np.isfinite(values).all(), (
-            f"{name} features contain missing or infinite values."
-        )
-
-    scaler = (
-        audit.named_transformers_["numeric"]
-        .named_steps["scaler"]
-    )
-
-    learned_frequency_mean = float(
-        scaler.mean_[NUMERIC.index("frequency")]
-    )
-
-    full_cohort_frequency_mean = float(X["frequency"].mean())
-
-    print("\n========== PREPROCESSING VERIFICATION ==========")
-    print("Training transformed shape:", train_transformed.shape)
-    print("Testing transformed shape:", test_transformed.shape)
-    print("Missing values in transformed features: 0")
-    print("OneHotEncoder: drop='first'")
-    print("Scaler fitted on training rows only")
-
-    print(
-        "Training scaler frequency mean:",
-        round(learned_frequency_mean, 4)
-    )
-
-    print(
-        "Full cohort frequency mean:",
-        round(full_cohort_frequency_mean, 4)
-    )
-
-    print(
-        "These means differ because the scaler learns from "
-        "the training subset, while the cohort mean uses all "
-        "eligible customers."
-    )
-
-
-# ==========================================================
-# TASK 6: EVALUATION HELPERS
-# ==========================================================
 
 def evaluate(model, X_test, y_test):
 
@@ -357,43 +283,48 @@ def evaluate(model, X_test, y_test):
 # TASK 7: TRAINING-ONLY OVERSAMPLING
 # ==========================================================
 
-def oversample_training(X_train, y_train):
-
-    training = X_train.copy()
-    training["_target"] = y_train.to_numpy()
-
-    majority_count = int(y_train.value_counts().max())
-    minority_count = int(y_train.value_counts().min())
-
-    majority = training[
-        training["_target"] == y_train.value_counts().idxmax()
-    ]
-
-    minority = training[
-        training["_target"] == y_train.value_counts().idxmin()
-    ]
-
-    additional = resample(
-        minority,
-        replace=True,
-        n_samples=majority_count - minority_count,
-        random_state=RANDOM_STATE
+def balanced_indices(indices, y):
+    """Replicate only minority observations from this training partition."""
+    labels = y.iloc[indices].to_numpy()
+    classes, counts = np.unique(labels, return_counts=True)
+    if len(classes) != 2:
+        raise ValueError("Both classes are required for oversampling")
+    if counts[0] == counts[1]:
+        return indices.copy()
+    extra = resample(
+        indices[labels == classes[counts.argmin()]],
+        replace=True, n_samples=int(counts.max() - counts.min()),
+        random_state=RANDOM_STATE,
     )
+    return np.random.RandomState(RANDOM_STATE).permutation(np.concatenate([indices, extra]))
 
-    balanced = pd.concat(
-        [training, additional],
-        ignore_index=True
-    ).sample(
-        frac=1,
-        random_state=RANDOM_STATE
-    ).reset_index(drop=True)
 
-    X_balanced = balanced[FEATURES]
-    y_balanced = balanced["_target"]
+def tune_models(X_train, y_train):
+    """Tune the two original candidates on the same stratified folds."""
+    lr_grid = {"model__C": [0.01, 0.1, 1, 10, 100]}
+    rf_grid = {"model__max_depth": [3, 5, 8], "model__min_samples_leaf": [5, 10, 20]}
+    candidates = [
+        ("Logistic Regression", LogisticRegression(max_iter=1000), lr_grid),
+        ("Random Forest", RandomForestClassifier(n_estimators=100, random_state=RANDOM_STATE,
+                                                 n_jobs=1), rf_grid),
+    ]
+    scores = {}
+    models = {}
+    for name, classifier, grid in candidates:
+        pipeline = Pipeline([("preprocessor", create_preprocessor()), ("model", classifier)])
+        search = GridSearchCV(
+            pipeline, grid, scoring="f1", cv=5, refit=True, n_jobs=1, error_score="raise",
+        ).fit(X_train, y_train)
+        scores[name] = {
+            "best_parameters": search.best_params_,
+            "best_cv_f1": float(search.best_score_),
+            "fold_f1": [float(search.cv_results_[f"split{i}_test_score"][search.best_index_])
+                        for i in range(search.n_splits_)],
+        }
+        models[name] = search.best_estimator_
+        print(name, scores[name])
 
-    assert y_balanced.value_counts().nunique() == 1
-
-    return X_balanced, y_balanced
+    return models, scores
 
 
 # ==========================================================
@@ -498,13 +429,6 @@ def main():
     assert len(X_train) == 924
     assert len(X_test) == 232
 
-    # Task 5.
-    preprocessor = create_preprocessor()
-
-    verify_preprocessing(
-        preprocessor, X_train, X_test, X
-    )
-
     # Baseline: always predict not lapsed.
     baseline_predictions = np.zeros(len(y_test), dtype=int)
 
@@ -535,159 +459,45 @@ def main():
     print("\n========== TASK 6: BASELINE ==========")
     print(json.dumps(baseline, indent=4))
 
-    # Logistic Regression.
-    lr_pipeline = Pipeline([
-        ("preprocessor", create_preprocessor()),
-        ("model", LogisticRegression(max_iter=1000))
-    ])
-
-    lr_grid = {
-        "model__C": [0.01, 0.1, 1, 10, 100]
-    }
-
-    print("\n========== LOGISTIC REGRESSION GRID SEARCH ==========")
-
-    lr_search = GridSearchCV(
-        lr_pipeline,
-        lr_grid,
-        cv=5,
-        scoring="f1",
-        n_jobs=-1,
-        refit=True
-    )
-
-    lr_search.fit(X_train, y_train)
-
-    # Random Forest.
-    rf_pipeline = Pipeline([
-        ("preprocessor", create_preprocessor()),
-        ("model", RandomForestClassifier(
-            n_estimators=100,
-            random_state=42,
-            n_jobs=1
-        ))
-    ])
-
-    rf_grid = {
-        "model__max_depth": [3, 5, 8],
-        "model__min_samples_leaf": [5, 10, 20]
-    }
-
-    print("\n========== RANDOM FOREST GRID SEARCH ==========")
-    print("Expected fits: 9 configurations x 5 folds = 45")
-
-    rf_search = GridSearchCV(
-        rf_pipeline,
-        rf_grid,
-        cv=5,
-        scoring="f1",
-        n_jobs=-1,
-        refit=True
-    )
-
-    rf_search.fit(X_train, y_train)
-
-    print("\n========== GRID SEARCH RESULTS ==========")
-
-    print("Logistic best parameters:", lr_search.best_params_)
-    print("Logistic best CV F1:", round(lr_search.best_score_, 4))
-
-    print("Random Forest best parameters:", rf_search.best_params_)
-    print("Random Forest best CV F1:", round(rf_search.best_score_, 4))
-
-    # Untouched test evaluation.
-    lr_best = lr_search.best_estimator_
-    rf_best = rf_search.best_estimator_
-
-    lr_original_metrics = evaluate(
-        lr_best, X_test, y_test
-    )
-
-    rf_metrics = evaluate(
-        rf_best, X_test, y_test
-    )
-
-    print("\n========== TEST RESULTS: LOGISTIC ==========")
-    print(json.dumps(lr_original_metrics, indent=4))
-
-    print("\n========== TEST RESULTS: RANDOM FOREST ==========")
-    print(json.dumps(rf_metrics, indent=4))
-
-    # Business decision: choose the better original tuned model
-    # by lapsed-class F1, considering recall and precision too.
-    if rf_metrics["f1"] > lr_original_metrics["f1"]:
-        original_selected_name = "Random Forest"
-        original_selected = rf_best
-        original_selected_metrics = rf_metrics
-    else:
-        original_selected_name = "Logistic Regression"
-        original_selected = lr_best
-        original_selected_metrics = lr_original_metrics
-
-    print("\nOriginal-model selection:", original_selected_name)
-
-    # Task 7: oversample only training data.
-    X_balanced, y_balanced = oversample_training(
-        X_train, y_train
-    )
-
-    print("\n========== TASK 7: BALANCED TRAINING ==========")
-    print(y_balanced.value_counts().sort_index())
-
-    assert sorted(
-        y_balanced.value_counts().tolist()
-    ) == [570, 570]
-
-    balanced_lr = clone(lr_best)
-    balanced_lr.fit(X_balanced, y_balanced)
-
-    balanced_lr_metrics = evaluate(
-        balanced_lr, X_test, y_test
-    )
-
-    print("\n========== ORIGINAL LOGISTIC REGRESSION ==========")
-    print({
-        k: lr_original_metrics[k]
-        for k in ["precision", "recall", "f1"]
-    })
-
-    print("\n========== OVERSAMPLED LOGISTIC REGRESSION ==========")
-    print({
-        k: balanced_lr_metrics[k]
-        for k in ["precision", "recall", "f1"]
-    })
-
-    # Final selection: compare only the two original tuned models.
-    # The oversampled model is a separate class-balance experiment and
-    # must not replace either tuned model in the final model comparison.
-    candidates = {
-        "Logistic Regression": (lr_best, lr_original_metrics),
-        "Random Forest": (rf_best, rf_metrics),
-    }
-
-    selected_name = max(
-        candidates,
-        key=lambda name: candidates[name][1]["f1"]
-    )
-    selected_model, selected_metrics = candidates[selected_name]
-
-    if selected_metrics["f1"] < 0.55:
-        raise ValueError(
-            "Neither original tuned model achieved the required test F1 >= 0.55."
-        )
-
-    print("\n========== SELECTED MODEL ==========")
+    models, scores = tune_models(X_train, y_train)
+    measured = {name: evaluate(model, X_test, y_test) for name, model in models.items()}
+    selected_name = max(measured, key=lambda name: measured[name]["f1"])
+    selected_model = models[selected_name]
+    selected_metrics = measured[selected_name]
+    print("Previously examined test set used for model selection. Scores are descriptive.")
+    print(json.dumps(measured, indent=2))
     print("Selected:", selected_name)
-    print("Test F1:", round(selected_metrics["f1"], 4))
-    print("Test precision:", round(selected_metrics["precision"], 4))
-    print("Test recall:", round(selected_metrics["recall"], 4))
+    if selected_metrics["f1"] < 0.55:
+        raise ValueError("Neither original candidate reached the project test F1 floor of 0.55")
+    scaler = selected_model["preprocessor"].named_transformers_["numeric"]["scaler"]
+    frequency_mean = float(scaler.mean_[NUMERIC.index("frequency")])
+    np.testing.assert_allclose(frequency_mean, X_train.frequency.mean())
+    print("Frequency means (training scaler, cohort):", frequency_mean, X.frequency.mean())
 
-    # Task 8a.
-    rf_importance, lr_coefficients = save_feature_interpretation(
-        rf_best, lr_best
-    )
+    # Separate experiment: retain the original logistic search's winning C.
+    sampled = balanced_indices(np.arange(len(y_train)), y_train)
+    balanced_y = y_train.iloc[sampled]
+    assert sorted(balanced_y.value_counts()) == [570, 570]
+    experimental = clone(models["Logistic Regression"]).fit(X_train.iloc[sampled], balanced_y)
+    balanced_metrics = evaluate(experimental, X_test, y_test)
+    print("Oversampling experiment only:", balanced_metrics)
+
+    save_feature_interpretation(models["Random Forest"], models["Logistic Regression"])
 
     # Save and reload selected model.
+    estimator = selected_model.named_steps["model"]
+    importance = (
+        np.abs(estimator.coef_[0])
+        if isinstance(estimator, LogisticRegression)
+        else estimator.feature_importances_
+    )
+    pd.DataFrame({
+        "feature": selected_model.named_steps["preprocessor"].get_feature_names_out(),
+        "importance": importance,
+    }).sort_values("importance", ascending=False).to_csv(
+        PART_B / "lapse_feature_importance.csv", index=False
+    )
+
     joblib.dump(selected_model, MODEL_FILE)
 
     reloaded_model = joblib.load(MODEL_FILE)
@@ -735,6 +545,8 @@ def main():
         test_predictions["customer_id"].isin(premium_ids)
     ].copy()
 
+    premium_count = len(retention)
+    premium_lapses = int(retention["actual_lapsed"].sum())
     retention = retention.sort_values(
         "lapse_probability",
         ascending=False
@@ -770,25 +582,25 @@ def main():
         "training_rows": len(X_train),
         "test_rows": len(X_test),
         "baseline": baseline,
-        "logistic_regression": {
-            "best_parameters": lr_search.best_params_,
-            "best_cv_f1": float(lr_search.best_score_),
-            "test_metrics": lr_original_metrics
-        },
-        "random_forest": {
-            "best_parameters": rf_search.best_params_,
-            "best_cv_f1": float(rf_search.best_score_),
-            "test_metrics": rf_metrics
-        },
+        "training_cv": scores,
+        "candidate_test_metrics": measured,
+        "training_frequency_mean": frequency_mean,
+        "cohort_frequency_mean": float(X.frequency.mean()),
         "oversampled_logistic_regression": {
-            "class_counts": {
-                str(k): int(v)
-                for k, v in y_balanced.value_counts().items()
-            },
-            "test_metrics": balanced_lr_metrics
+            "class_counts": {str(k): int(v) for k, v in balanced_y.value_counts().items()},
+            "test_metrics": balanced_metrics,
         },
         "selected_model": selected_name,
-        "model_selection_basis": "Higher lapsed-class test F1 among the two original tuned models; oversampled logistic regression is reported separately.",
+        "model_selection_basis": "Higher test F1 of original tuned LR and RF. Oversampling is a separate experiment.",
+        "test_set_previously_examined": True,
+        "retention_evaluation": {
+            "scope": "Post-hoc Premium segment includes the label month",
+            "premium_test_count": premium_count,
+            "premium_test_lapses": premium_lapses,
+            "premium_lapse_rate": premium_lapses / premium_count if premium_count else None,
+            "precision_at_10": true_lapsed_in_list / len(retention) if len(retention) else None,
+            "recall_at_10": true_lapsed_in_list / premium_lapses if premium_lapses else None,
+        },
         "selected_test_metrics": selected_metrics,
         "retention_list_count": len(retention),
         "actually_lapsed_in_retention_list": true_lapsed_in_list

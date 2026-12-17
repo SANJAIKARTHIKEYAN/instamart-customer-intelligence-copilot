@@ -10,6 +10,7 @@ from src.part_c.ticket_classification import (
     build_classification_messages,
 )
 from src.part_c.retry_validation import call_with_retry
+from src.part_c.routing import route_batch, route_ticket
 from src.part_c.token_budget import validate_model_output
 
 
@@ -19,76 +20,12 @@ TICKETS_FILE = (
     ROOT / "outputs" / "part_c" / "tickets_redacted.csv"
 )
 
-SEGMENTS_FILE = (
-    ROOT / "outputs" / "customer_segments.csv"
-)
-
 OUTPUT_DIR = ROOT / "outputs" / "part_c"
 
 OUTPUT_FILE = OUTPUT_DIR / "triage_results.csv"
 RETRY_FILE = OUTPUT_DIR / "final_retry_log.csv"
 
 TOKEN_BUDGET = 100000
-
-
-def load_customer_segments():
-    """Load customer segment names from Part B."""
-
-    if not SEGMENTS_FILE.exists():
-        raise FileNotFoundError(
-            f"Part B segment file not found: {SEGMENTS_FILE}"
-        )
-
-    segments = pd.read_csv(
-        SEGMENTS_FILE,
-        keep_default_na=False,
-    )
-
-    required = {"customer_id", "segment_name"}
-    missing = required - set(segments.columns)
-
-    if missing:
-        raise ValueError(
-            f"Missing columns in customer_segments.csv: {missing}. "
-            f"Available columns: {list(segments.columns)}"
-        )
-
-    segments = segments[
-        ["customer_id", "segment_name"]
-    ].drop_duplicates(
-        subset=["customer_id"],
-        keep="first",
-    )
-
-    return segments
-
-
-def is_premium_customer(segment_name):
-    """Identify Premium customers from their segment label."""
-
-    return "premium" in str(segment_name).strip().lower()
-
-
-def route_ticket(status, category, segment_name):
-    """Apply the official Part C routing rules."""
-
-    human_review_statuses = {
-        "skipped_empty",
-        "flagged_long",
-        "flagged_invalid_output",
-        "budget_exhausted",
-    }
-
-    if status in human_review_statuses:
-        return "human_review", "NORMAL"
-
-    if category == "fraud":
-        return "security_team", "HIGH"
-
-    if is_premium_customer(segment_name):
-        return "premium_desk", "HIGH"
-
-    return "support_queue", "NORMAL"
 
 
 def run_final_triage(token_budget=TOKEN_BUDGET):
@@ -105,16 +42,6 @@ def run_final_triage(token_budget=TOKEN_BUDGET):
         keep_default_na=False,
     )
 
-    segments = load_customer_segments()
-
-    # Build customer ID -> segment name lookup.
-    segment_lookup = dict(
-        zip(
-            segments["customer_id"].astype(str),
-            segments["segment_name"].astype(str),
-        )
-    )
-
     # Reset immediately before this complete run.
     mock_llm.reset()
 
@@ -126,11 +53,6 @@ def run_final_triage(token_budget=TOKEN_BUDGET):
 
         customer_id = str(ticket["customer_id"])
         original_status = ticket["status"]
-
-        segment_name = segment_lookup.get(
-            customer_id,
-            "",
-        )
 
         category = ""
         status = original_status
@@ -167,36 +89,16 @@ def run_final_triage(token_budget=TOKEN_BUDGET):
                     validate_model_output(model_text)
                 )
 
-        route, priority = route_ticket(
-            status,
-            category,
-            segment_name,
-        )
-
         results.append({
             "ticket_id": ticket["ticket_id"],
             "customer_id": ticket["customer_id"],
             "status": status,
             "category": category,
-            "segment_name": segment_name,
-            "priority": priority,
-            "route": route,
             "tokens_used": tokens_used,
         })
 
-    result_df = pd.DataFrame(
-        results,
-        columns=[
-            "ticket_id",
-            "customer_id",
-            "status",
-            "category",
-            "segment_name",
-            "priority",
-            "route",
-            "tokens_used",
-        ],
-    )
+    result_df = route_batch(pd.DataFrame(results))
+    result_df.to_csv(OUTPUT_DIR.parent / "triage_results.csv", index=False)
 
     OUTPUT_DIR.mkdir(
         parents=True,

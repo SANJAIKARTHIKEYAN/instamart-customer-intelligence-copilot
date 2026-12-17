@@ -118,11 +118,7 @@ def get_order(order_id):
                 if row["order_amount"] is not None
                 else None
             ),
-            "delivery_minutes": (
-                int(row["delivery_minutes"])
-                if row["delivery_minutes"] is not None
-                else None
-            ),
+            "delivery_minutes": row["delivery_minutes"],
         }
 
     finally:
@@ -182,18 +178,15 @@ def calculate_refund(order_amount, delivery_minutes):
         or not math.isfinite(delivery_value)
         or order_amount < 0
         or delivery_value < 0
-        or not delivery_value.is_integer()
     ):
         return {
             "error": "invalid order amount or delivery time",
             "refund_inr": 0.0,
         }
 
-    delivery_minutes = int(delivery_value)
-
     refund = _calculate_refund_amount(
         order_amount,
-        delivery_minutes,
+        delivery_value,
     )
 
     return {
@@ -329,7 +322,7 @@ TOOLS_SPEC = [
         "type": "function",
         "function": {
             "name": "search_policy",
-            "description": "Search the university-approved customer policies and return relevant chunks.",
+            "description": "Search customer policies and return the three most relevant chunks.",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -355,7 +348,7 @@ TOOLS_SPEC = [
                         "description": "Original order amount in INR.",
                     },
                     "delivery_minutes": {
-                        "type": "integer",
+                        "type": "number",
                         "description": "Order delivery time in minutes.",
                     },
                 },

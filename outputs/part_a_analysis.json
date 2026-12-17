@@ -94,6 +94,7 @@
     "q1_inr": 64.8,
     "q2_median_inr": 135.0,
     "q3_inr": 297.0,
+    "iqr_inr": 232.2,
     "lower_fence_inr": -283.5,
     "upper_fence_inr": 645.3,
     "outliers_below_lower_fence": 0,

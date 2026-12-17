@@ -4,3 +4,12 @@ venv/
 __pycache__/
 *.py[cod]
 .pytest_cache/
+logs/
+
+/reports/
+**/*/README.md
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.mp4

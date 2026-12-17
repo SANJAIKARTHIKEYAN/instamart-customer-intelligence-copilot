@@ -13,6 +13,7 @@ from src.part_c.ticket_classification import (
     build_classification_messages,
 )
 from src.part_c.retry_validation import call_with_retry
+from src.part_c.routing import route_batch
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -51,8 +52,6 @@ def validate_model_output(model_text):
             reason = parsed.get("reason", "")
 
             if isinstance(category, str):
-                category = category.strip().lower()
-
                 if category in ALLOWED_CATEGORIES:
                     return (
                         category,
@@ -131,7 +130,9 @@ def run_validation_tests():
 # ============================================================
 
 def run_budget_demo(token_budget=TOKEN_BUDGET):
-    """Run zero-shot classification with a token budget."""
+    """Soft stop. The mock reports usage after a response and has no output cap."""
+    if token_budget < 0:
+        raise ValueError("Token budget cannot be negative")
 
     if not INPUT_FILE.exists():
         raise FileNotFoundError(
@@ -206,6 +207,7 @@ def run_budget_demo(token_budget=TOKEN_BUDGET):
         results.append(result)
 
     result_df = pd.DataFrame(results)
+    route_batch(result_df).to_csv(OUTPUT_DIR.parent / "triage_budget_demo.csv", index=False)
 
     OUTPUT_DIR.mkdir(
         parents=True,
@@ -270,6 +272,7 @@ def main():
 
     print("Token budget:", TOKEN_BUDGET)
     print("Actual tokens used:", total_tokens)
+    print("Soft limit overrun:", max(0, total_tokens - TOKEN_BUDGET))
     print("Budget exhausted tickets:", exhausted)
 
     print("\nStatus counts:")
@@ -289,7 +292,11 @@ def main():
     ).sum() == 4
 
     assert exhausted > 0
-    assert total_tokens >= TOKEN_BUDGET
+    usage = result_df["tokens_used"]
+    before_call = usage.cumsum() - usage
+    assert usage.sum() == total_tokens
+    assert (before_call[usage > 0] < TOKEN_BUDGET).all()
+    assert (before_call[result_df["status"] == "budget_exhausted"] >= TOKEN_BUDGET).all()
 
     print("\nALL TASK 5 AND TASK 7A CHECKPOINTS PASSED")
 

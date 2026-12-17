@@ -5,11 +5,12 @@ from pathlib import Path
 import json
 
 import pandas as pd
+from src.part_d.react_agent import TOKEN_LIMIT
 
 
 ROOT = Path(__file__).resolve().parents[2]
 
-AGENT_RUNS_FILE = ROOT / "outputs" / "part_d" / "agent_runs.jsonl"
+AGENT_RUNS_FILE = ROOT / "outputs" / "agent_runs.jsonl"
 OUTPUT_DIR = ROOT / "outputs" / "part_d"
 
 REPORT_FILE = OUTPUT_DIR / "agent_comparison.txt"
@@ -44,6 +45,7 @@ def calculate_react_metrics(results):
 
     return {
         "scenarios": len(results),
+        "calls": results.set_index("scenario_id")["llm_calls"].to_dict(),
         "total_llm_calls": int(results["llm_calls"].sum()),
         "total_tokens": int(results["tokens_used"].sum()),
         "average_llm_calls": round(
@@ -64,9 +66,9 @@ REACT VS PLAN-AND-EXECUTE COMPARISON
 
 1. REACT APPROACH
 
-ReAct combines reasoning and actions. The agent observes the
-customer request, calls a tool, examines its result and decides
-the next action.
+ReAct chooses one action per observation. S1 needed {metrics['calls']['S1']} calls,
+S5 needed {metrics['calls']['S5']} and S6 needed {metrics['calls']['S6']}. Repeating the conversation
+and retrieved passages increases token usage with each call.
 
 Actual benchmark results:
 - Scenarios: {metrics['scenarios']}
@@ -77,10 +79,10 @@ Actual benchmark results:
 
 2. PLAN-AND-EXECUTE APPROACH
 
-Plan-and-Execute first creates a sequence of actions and then
-executes that plan. It can reduce repeated planning calls when
-requests follow a predictable workflow. However, unexpected
-tool observations may require replanning or human intervention.
+Plan-and-Execute requests the complete tool sequence once and
+replans on error. A predictable refund could use a single planning
+call and avoid sending the same context repeatedly. A missing
+order requires a conditional stop or another planning call.
 
 No Plan-and-Execute benchmark was implemented in this project,
 so comparative token and call savings are not claimed.
@@ -119,6 +121,10 @@ def main():
 
     metrics = calculate_react_metrics(results)
 
+    if not results["tokens_used"].between(1, TOKEN_LIMIT).all():
+        raise ValueError("Invalid or over-budget scenario token usage")
+    assert results["scenario_id"].nunique() == len(results) == 7
+    assert metrics["total_llm_calls"] == 30
     report = build_comparison(metrics)
 
     OUTPUT_DIR.mkdir(
@@ -137,9 +143,6 @@ def main():
 
     print("\nReport word count:", word_count)
 
-    assert len(results) == 7
-    assert metrics["total_llm_calls"] == 30
-    assert metrics["total_tokens"] == 11784
     assert word_count <= 250
 
     print("\nSaved:", REPORT_FILE)

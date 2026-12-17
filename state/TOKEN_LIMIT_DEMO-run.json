@@ -1,0 +1,60 @@
+{
+  "scenario_id": "TOKEN_LIMIT_DEMO",
+  "messages": [
+    {
+      "role": "system",
+      "content": "You are an AGENT responsible for handling customer refund requests.\n\nAlways look up the order before making a refund decision.\nSearch the refund policy before calculating a refund.\nOnly completed orders are eligible for refunds.\nDelivery exceeding 45 minutes qualifies for a full refund.\nDelivery of 45 minutes or less does not qualify.\nRefunds above INR 1000 require human approval.\nNever claim a refund or escalation unless the relevant tool confirms it.\nIf a safety limit is reached, hand the case to human support."
+    },
+    {
+      "role": "user",
+      "content": "My order ORD-100048 reached me very late. I would like a refund."
+    },
+    {
+      "role": "assistant",
+      "content": null,
+      "tool_calls": [
+        {
+          "id": "call_1",
+          "name": "get_order",
+          "arguments": {
+            "order_id": "ORD-100048"
+          }
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "tool_call_id": "call_1",
+      "name": "get_order",
+      "content": "{\"order_id\": \"ORD-100048\", \"status\": \"completed\", \"order_amount\": 128.25, \"delivery_minutes\": 65.0}"
+    }
+  ],
+  "steps": [
+    {
+      "iteration": 1,
+      "tool": "get_order",
+      "arguments": {
+        "order_id": "ORD-100048"
+      },
+      "observation": {
+        "order_id": "ORD-100048",
+        "status": "completed",
+        "order_amount": 128.25,
+        "delivery_minutes": 65.0
+      }
+    }
+  ],
+  "step_no": 1,
+  "executed_tools": [
+    "get_order"
+  ],
+  "tokens_used": 136,
+  "llm_calls": 1,
+  "iteration": 1,
+  "elapsed_seconds": 0.003143600000839797,
+  "max_iterations": 6,
+  "token_limit": 200,
+  "time_limit_seconds": 10,
+  "run_id": "TOKEN_LIMIT_DEMO-run",
+  "updated_at": "2026-12-17T13:14:19.385954+00:00"
+}

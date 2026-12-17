@@ -71,7 +71,7 @@ def audit_raw_data() -> dict:
     return report
 
 
-def clean_customers(customers_raw: pd.DataFrame) -> pd.DataFrame:
+def clean_customers(customers_raw: pd.DataFrame, *, impute=True) -> pd.DataFrame:
     customers = customers_raw.copy()
     customers["city"] = customers["city"].astype(str).str.strip().str.title()
     gender_map = {
@@ -83,16 +83,15 @@ def clean_customers(customers_raw: pd.DataFrame) -> pd.DataFrame:
     )
     customers["age"] = pd.to_numeric(customers["age"].replace("", np.nan), errors="coerce")
     customers.loc[~customers["age"].between(10, 100), "age"] = np.nan
-    customers["age"] = customers["age"].fillna(
-        customers.groupby("city")["age"].transform("median")
-    )
-    # A final integer conversion is safe because source ages and city medians are integers.
-    customers["age"] = customers["age"].round().astype(int)
+    if impute:
+        customers["age"] = customers["age"].fillna(
+            customers.groupby("city")["age"].transform("median")
+        )
     customers["signup_date"] = pd.to_datetime(customers["signup_date"], errors="raise")
     return customers
 
 
-def clean_orders(orders_raw: pd.DataFrame, products: pd.DataFrame) -> pd.DataFrame:
+def clean_orders(orders_raw: pd.DataFrame, products: pd.DataFrame, *, impute=True) -> pd.DataFrame:
     orders = orders_raw.copy()
     orders["order_ts"] = pd.to_datetime(orders["order_ts"], errors="raise")
     # The required order is exact-row deduplication, then latest record per order_id.
@@ -112,20 +111,16 @@ def clean_orders(orders_raw: pd.DataFrame, products: pd.DataFrame) -> pd.DataFra
     ).round(2)
 
     orders.loc[orders["delivery_minutes"] < 0, "delivery_minutes"] = np.nan
-    completed = orders["status"].eq("completed")
-    category_medians = orders.loc[completed].groupby("category")["delivery_minutes"].transform("median")
-    # Assign medians by the matching row indices, without imputing cancelled orders.
-    completed_rows = orders.loc[completed].copy()
-    completed_rows["category_median"] = completed_rows.groupby("category")["delivery_minutes"].transform("median")
-    missing_completed = completed & orders["delivery_minutes"].isna()
-    median_by_index = completed_rows["category_median"]
-    orders.loc[missing_completed, "delivery_minutes"] = median_by_index.reindex(orders.index[missing_completed]).to_numpy()
+    if impute:
+        completed = orders["status"].eq("completed")
+        medians = orders.loc[completed].groupby("category")["delivery_minutes"].transform("median")
+        missing = completed & orders["delivery_minutes"].isna()
+        orders.loc[missing, "delivery_minutes"] = medians.loc[missing]
 
     orders = orders.drop(columns=["price_inr", "category"])
     orders["quantity"] = orders["quantity"].astype(int)
     orders["discount_pct"] = orders["discount_pct"].astype(int)
     orders["order_amount"] = orders["order_amount"].round(2)
-    orders["delivery_minutes"] = orders["delivery_minutes"].round().astype("Int64")
     return orders.sort_values("order_id", kind="stable").reset_index(drop=True)
 
 
@@ -152,12 +147,20 @@ def validate(customers: pd.DataFrame, products: pd.DataFrame, orders: pd.DataFra
     assert orders["order_amount"].notna().all()
     assert orders.loc[orders["status"].eq("completed"), "delivery_minutes"].notna().all()
     assert orders.loc[orders["status"].eq("cancelled"), "delivery_minutes"].isna().all()
+    assert orders["delivery_minutes"].dropna().ge(0).all()
     revenue = round(float(orders.loc[orders["status"].eq("completed"), "order_amount"].sum()), 2)
     assert revenue == 2998668.80, f"completed revenue: {revenue}"
     assert customers["age"].notna().all()
     assert customers["age"].between(18, 60).all()
     assert set(customers["city"].unique()) == {"Pune", "Delhi", "Bengaluru", "Chennai", "Hyderabad", "Mumbai"}
     assert set(customers["gender"].unique()) <= {"female", "male", "unknown"}
+    assert customers["city"].value_counts().to_dict() == {
+        "Pune": 227, "Delhi": 210, "Bengaluru": 197,
+        "Chennai": 191, "Hyderabad": 191, "Mumbai": 184,
+    }
+    assert customers["gender"].value_counts().to_dict() == {
+        "female": 610, "male": 560, "unknown": 30,
+    }
     with sqlite3.connect(DB_PATH) as conn:
         tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         assert {"customers", "products", "orders"} <= tables

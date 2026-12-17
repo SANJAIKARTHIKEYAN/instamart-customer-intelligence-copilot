@@ -2,7 +2,6 @@
 from pathlib import Path
 
 import pandas as pd
-import matplotlib.pyplot as plt
 
 from sklearn.preprocessing import StandardScaler
 from sklearn.decomposition import PCA
@@ -15,7 +14,6 @@ OUTPUT_DIR = ROOT / "outputs" / "part_b"
 
 PCA_FILE = OUTPUT_DIR / "pca_coordinates.csv"
 PROFILE_FILE = OUTPUT_DIR / "customer_cluster_profiles.csv"
-PLOT_FILE = OUTPUT_DIR / "pca_customer_segments.png"
 VARIANCE_FILE = OUTPUT_DIR / "pca_explained_variance.csv"
 
 FEATURES = ["recency", "frequency", "monetary"]
@@ -78,44 +76,15 @@ def run_pca_analysis():
         median_monetary=("monetary", "median")
     ).reset_index()
 
-    # 7. Generate PCA visualization
-    plt.figure(figsize=(10, 7))
-
-    for cluster in sorted(df["cluster_id"].unique()):
-
-        mask = pca_df["cluster_id"] == cluster
-
-        plt.scatter(
-            pca_df.loc[mask, "PC1"],
-            pca_df.loc[mask, "PC2"],
-            label=f"Cluster {cluster}",
-            alpha=0.65,
-            s=35
-        )
-
-    plt.title("Instamart Customer Segmentation - PCA")
-    plt.xlabel(
-        f"PC1 ({pca.explained_variance_ratio_[0] * 100:.2f}% variance)"
-    )
-    plt.ylabel(
-        f"PC2 ({pca.explained_variance_ratio_[1] * 100:.2f}% variance)"
-    )
-
-    plt.legend()
-    plt.grid(alpha=0.2)
-    plt.tight_layout()
-
-    # 8. Save outputs
+    # 7. Save tabular results
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
     pca_df.to_csv(PCA_FILE, index=False)
     profiles.to_csv(PROFILE_FILE, index=False, float_format="%.2f")
     variance_df.to_csv(VARIANCE_FILE, index=False)
 
-    plt.savefig(PLOT_FILE, dpi=300, bbox_inches="tight")
-    plt.close()
 
-    # 9. Display results
+    # 8. Display results
     print("\n========== PCA RESULTS ==========")
 
     print(f"Customers analyzed: {len(pca_df)}")
@@ -133,7 +102,6 @@ def run_pca_analysis():
     print(PCA_FILE)
     print(PROFILE_FILE)
     print(VARIANCE_FILE)
-    print(PLOT_FILE)
 
     assert len(pca_df) == 1175
     assert pca_df[["PC1", "PC2"]].notna().all().all()

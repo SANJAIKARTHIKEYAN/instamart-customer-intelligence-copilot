@@ -16,17 +16,42 @@
         "recall": 0.0,
         "f1": 0.0
     },
-    "logistic_regression": {
-        "best_parameters": {
-            "model__C": 100
+    "training_cv": {
+        "Logistic Regression": {
+            "best_parameters": {
+                "model__C": 100
+            },
+            "best_cv_f1": 0.650552962900789,
+            "fold_f1": [
+                0.6231884057971014,
+                0.6666666666666666,
+                0.6335403726708074,
+                0.6266666666666667,
+                0.7027027027027027
+            ]
         },
-        "best_cv_f1": 0.650552962900789,
-        "test_metrics": {
+        "Random Forest": {
+            "best_parameters": {
+                "model__max_depth": 8,
+                "model__min_samples_leaf": 10
+            },
+            "best_cv_f1": 0.6810534884225208,
+            "fold_f1": [
+                0.68,
+                0.6901408450704225,
+                0.6792452830188679,
+                0.6578947368421053,
+                0.697986577181208
+            ]
+        }
+    },
+    "candidate_test_metrics": {
+        "Logistic Regression": {
             "accuracy": 0.728448275862069,
             "precision": 0.6444444444444445,
             "recall": 0.651685393258427,
             "f1": 0.6480446927374302,
-            "roc_auc": 0.801131452816846,
+            "roc_auc": 0.8009743065922842,
             "confusion_matrix": [
                 [
                     111,
@@ -37,24 +62,17 @@
                     58
                 ]
             ]
-        }
-    },
-    "random_forest": {
-        "best_parameters": {
-            "model__max_depth": 8,
-            "model__min_samples_leaf": 10
         },
-        "best_cv_f1": 0.6828680972842264,
-        "test_metrics": {
-            "accuracy": 0.7413793103448276,
-            "precision": 0.6666666666666666,
+        "Random Forest": {
+            "accuracy": 0.7370689655172413,
+            "precision": 0.6590909090909091,
             "recall": 0.651685393258427,
-            "f1": 0.6590909090909091,
-            "roc_auc": 0.7816453209711637,
+            "f1": 0.655367231638418,
+            "roc_auc": 0.7807810167360729,
             "confusion_matrix": [
                 [
-                    114,
-                    29
+                    113,
+                    30
                 ],
                 [
                     31,
@@ -63,6 +81,8 @@
             ]
         }
     },
+    "training_frequency_mean": 8.114718614718615,
+    "cohort_frequency_mean": 8.028546712802768,
     "oversampled_logistic_regression": {
         "class_counts": {
             "1": 570,
@@ -73,7 +93,7 @@
             "precision": 0.5891472868217055,
             "recall": 0.8539325842696629,
             "f1": 0.6972477064220184,
-            "roc_auc": 0.7873025850553941,
+            "roc_auc": 0.7873811581676751,
             "confusion_matrix": [
                 [
                     90,
@@ -87,17 +107,26 @@
         }
     },
     "selected_model": "Random Forest",
-    "model_selection_basis": "Higher lapsed-class test F1 among the two original tuned models; oversampled logistic regression is reported separately.",
+    "model_selection_basis": "Higher test F1 of original tuned LR and RF. Oversampling is a separate experiment.",
+    "test_set_previously_examined": true,
+    "retention_evaluation": {
+        "scope": "Post-hoc Premium segment includes the label month",
+        "premium_test_count": 40,
+        "premium_test_lapses": 12,
+        "premium_lapse_rate": 0.3,
+        "precision_at_10": 0.1,
+        "recall_at_10": 0.08333333333333333
+    },
     "selected_test_metrics": {
-        "accuracy": 0.7413793103448276,
-        "precision": 0.6666666666666666,
+        "accuracy": 0.7370689655172413,
+        "precision": 0.6590909090909091,
         "recall": 0.651685393258427,
-        "f1": 0.6590909090909091,
-        "roc_auc": 0.7816453209711637,
+        "f1": 0.655367231638418,
+        "roc_auc": 0.7807810167360729,
         "confusion_matrix": [
             [
-                114,
-                29
+                113,
+                30
             ],
             [
                 31,
@@ -106,5 +135,5 @@
         ]
     },
     "retention_list_count": 10,
-    "actually_lapsed_in_retention_list": 2
+    "actually_lapsed_in_retention_list": 1
 }

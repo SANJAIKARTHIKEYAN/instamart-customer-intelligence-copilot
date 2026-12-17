@@ -9,6 +9,7 @@ import time
 import pandas as pd
 import mock_llm
 
+from src.part_d.checkpoints import save_checkpoint
 from src.part_d.refund_tools import TOOLS_SPEC, TOOL_MAP
 
 
@@ -16,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SCENARIOS_FILE = ROOT / "data" / "raw" / "agent_scenarios.csv"
 OUTPUT_DIR = ROOT / "outputs" / "part_d"
 
-AGENT_RUNS_FILE = OUTPUT_DIR / "agent_runs.jsonl"
+AGENT_RUNS_FILE = OUTPUT_DIR.parent / "agent_runs.jsonl"
 SAFETY_OUTPUT_FILE = OUTPUT_DIR / "safe_stopping_demo.json"
 
 MAX_ITERATIONS = 6
@@ -67,6 +68,10 @@ def run_agent(
     max_iterations=MAX_ITERATIONS,
     token_limit=TOKEN_LIMIT,
     time_limit_seconds=TIME_LIMIT_SECONDS,
+    *,
+    run_id=None,
+    saved_state=None,
+    on_observation=None,
 ):
     if max_iterations < 1:
         raise ValueError("max_iterations must be at least 1.")
@@ -82,26 +87,34 @@ def run_agent(
         {"role": "user", "content": str(user_message)},
     ]
 
-    steps = []
-    executed_tools = []
-    llm_calls = 0
-    tokens_used = 0
-
+    state = saved_state or {}
+    run_id = run_id or state.get("run_id") or f"{scenario_id}-run"
+    messages = list(state.get("messages", messages))
+    steps = list(state.get("steps", []))
+    executed_tools = list(state.get("executed_tools", []))
+    llm_calls = state.get("llm_calls", 0)
+    tokens_used = state.get("tokens_used", 0)
     start_time = time.monotonic()
+    prior_time = state.get("elapsed_seconds", 0.0)
 
-    for iteration in range(max_iterations):
+    def handoff(status, explanation):
+        request = next(m["content"] for m in messages if m["role"] == "user")
+        history = ", ".join(executed_tools) or "none"
+        return _fallback(status, f"{explanation} Case {scenario_id}. Request: {request} Tools completed: {history}.")
 
-        if time.monotonic() - start_time >= time_limit_seconds:
-            return {
-                **_fallback(
-                    "FALLBACK_TIMEOUT",
-                    "The agent exceeded its time limit.",
-                ),
-                "steps": steps,
-                "llm_calls": llm_calls,
-                "tokens_used": tokens_used,
-                "executed_tools": executed_tools,
-            }
+    def elapsed():
+        return prior_time + (time.monotonic() - start_time)
+
+    def timeout():
+        return {
+            **handoff("FALLBACK_TIMEOUT", "The agent exceeded its time limit."),
+            "steps": steps, "llm_calls": llm_calls, "tokens_used": tokens_used,
+            "executed_tools": executed_tools,
+        }
+
+    for iteration in range(llm_calls, max_iterations):
+        if elapsed() >= time_limit_seconds:
+            return timeout()
 
         try:
             response = mock_llm.chat(
@@ -110,7 +123,7 @@ def run_agent(
             )
         except mock_llm.TransientLLMError:
             return {
-                **_fallback(
+                **handoff(
                     "FALLBACK_LLM_ERROR",
                     "The language model request failed.",
                 ),
@@ -131,7 +144,7 @@ def run_agent(
         # over-budget model response.
         if tokens_used > token_limit:
             return {
-                **_fallback(
+                **handoff(
                     "FALLBACK_TOKEN_LIMIT",
                     "The agent exceeded its token budget.",
                 ),
@@ -171,11 +184,8 @@ def run_agent(
 
             assistant_tool_calls.append({
                 "id": tool_id,
-                "type": "function",
-                "function": {
-                    "name": tool_name,
-                    "arguments": json.dumps(arguments),
-                },
+                "name": tool_name,
+                "arguments": arguments,
             })
 
         messages.append({
@@ -189,6 +199,8 @@ def run_agent(
                 _get_tool_call_data(tool_call)
             )
 
+            if elapsed() >= time_limit_seconds:
+                return timeout()
             if tool_name not in TOOL_MAP:
                 observation = {
                     "error": f"Unknown tool: {tool_name}"
@@ -215,8 +227,26 @@ def run_agent(
                 "content": json.dumps(observation, default=str),
             })
 
+            progress = {
+                "scenario_id": scenario_id,
+                "messages": messages,
+                "steps": steps,
+                "step_no": len(executed_tools),
+                "executed_tools": executed_tools,
+                "tokens_used": tokens_used,
+                "llm_calls": llm_calls,
+                "iteration": iteration + 1,
+                "elapsed_seconds": elapsed(),
+                "max_iterations": max_iterations,
+                "token_limit": token_limit,
+                "time_limit_seconds": time_limit_seconds,
+            }
+            save_checkpoint(run_id, progress)
+            if on_observation is not None:
+                on_observation(progress)
+
     return {
-        **_fallback(
+        **handoff(
             "FALLBACK_MAX_ITERATIONS",
             "The agent reached its maximum iteration limit.",
         ),
@@ -230,6 +260,8 @@ def run_agent(
 def _save_agent_run(scenario_id, result, output_file):
     record = {
         "timestamp": datetime.now(timezone.utc).isoformat(),
+        "run_id": f"{scenario_id}-run",
+        "refund_inr": result["refund_inr"],
         "scenario_id": scenario_id,
         "status": result["status"],
         "final_answer": result["final_answer"],
@@ -265,6 +297,17 @@ def run_all_scenarios():
             scenario_id=scenario_id,
         )
 
+        # Check actual action observations, including the escalation amount.
+        actions = [step for step in result["steps"]
+                   if step["tool"] in {"issue_refund", "escalate_to_human"}]
+        expected_amount = float(scenario["expected_refund_inr"])
+        if len(actions) != int(expected_amount > 0):
+            raise ValueError(f"{scenario_id}: unexpected refund action count")
+        amount = float(actions[0]["observation"]["refund_inr"]) if actions else 0.0
+        if round(amount, 2) != round(expected_amount, 2):
+            raise ValueError(f"{scenario_id}: unexpected refund amount {amount}")
+        result["refund_inr"] = amount
+
         _save_agent_run(
             scenario_id,
             result,
@@ -281,6 +324,7 @@ def run_all_scenarios():
             "final_answer": result["final_answer"],
         })
 
+    (OUTPUT_DIR / "agent_runs.jsonl").write_bytes(AGENT_RUNS_FILE.read_bytes())
     return pd.DataFrame(results)
 
 
@@ -372,6 +416,15 @@ def run_safe_stopping_tests():
 
 
 def main():
+    print("\n========== PART D TASK 6 ==========")
+    scenarios = run_all_scenarios()
+    print(scenarios.to_string(index=False))
+    expected = scenarios["expected_outcome"].replace(
+        {"FALLBACK": "FALLBACK_MAX_ITERATIONS"}
+    )
+    if not scenarios["actual_status"].eq(expected).all():
+        raise ValueError("Unexpected refund scenario outcome")
+
     print("\n========== PART D TASK 7 ==========")
 
     results = run_safe_stopping_tests()

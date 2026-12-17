@@ -3,23 +3,23 @@ REACT VS PLAN-AND-EXECUTE COMPARISON
 
 1. REACT APPROACH
 
-ReAct combines reasoning and actions. The agent observes the
-customer request, calls a tool, examines its result and decides
-the next action.
+ReAct chooses one action per observation. S1 needed 5 calls,
+S5 needed 3 and S6 needed 2. Repeating the conversation
+and retrieved passages increases token usage with each call.
 
 Actual benchmark results:
 - Scenarios: 7
 - Total model calls: 30
-- Total tokens: 11784
+- Total tokens: 9692
 - Average model calls: 4.29
-- Average tokens: 1683.43
+- Average tokens: 1384.57
 
 2. PLAN-AND-EXECUTE APPROACH
 
-Plan-and-Execute first creates a sequence of actions and then
-executes that plan. It can reduce repeated planning calls when
-requests follow a predictable workflow. However, unexpected
-tool observations may require replanning or human intervention.
+Plan-and-Execute requests the complete tool sequence once and
+replans on error. A predictable refund could use a single planning
+call and avoid sending the same context repeatedly. A missing
+order requires a conditional stop or another planning call.
 
 No Plan-and-Execute benchmark was implemented in this project,
 so comparative token and call savings are not claimed.

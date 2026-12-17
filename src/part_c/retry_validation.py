@@ -9,6 +9,8 @@ import pandas as pd
 import mock_llm
 
 from src.part_c.ticket_classification import build_classification_messages
+from src.part_c.pii_redaction import PII_PATTERNS
+from src.part_c.ticket_preprocessing import MAX_INPUT_TOKENS
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -22,6 +24,14 @@ BASE_DELAY = 0.05
 
 def call_with_retry(messages, ticket_id, retry_log):
     """Retry transient model failures up to three times."""
+
+    for message in messages:
+        if message["role"] == "user":
+            text = message["content"]
+            if not text.strip() or mock_llm.est_tokens(text) > MAX_INPUT_TOKENS:
+                raise ValueError(f"Ticket {ticket_id} failed input guardrails")
+        if any(pattern.search(message["content"]) for _, pattern, _ in PII_PATTERNS):
+            raise ValueError(f"Ticket {ticket_id} contains unredacted identifiers")
 
     for attempt in range(MAX_RETRIES + 1):
         try:
@@ -120,6 +130,8 @@ def main():
         RETRY_LOG_FILE,
         index=False
     )
+
+    retry_df.to_csv(OUTPUT_DIR.parent / "triage_retry_log.txt", index=False, header=False)
 
     # Acceptance checks.
     assert successful_calls == 156

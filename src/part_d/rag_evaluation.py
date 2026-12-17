@@ -134,6 +134,11 @@ def create_chunks_without_overlap():
     return no_overlap_df
 
 
+def answer(question):
+    """Return the grounded answer and its three retrieved sources."""
+    return PolicyRAG().answer(question)
+
+
 def evaluate_rag(chunks_file, evaluation_df, mode):
     """Evaluate document retrieval, fact grounding and fallback."""
 

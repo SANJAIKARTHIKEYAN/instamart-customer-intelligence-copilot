@@ -47,6 +47,7 @@ def main() -> None:
     amount = completed["order_amount"]
     q1, q3 = amount.quantile([0.25, 0.75])
     iqr = q3 - q1
+    assert round(float(pivot.loc["All", "All"]), 2) == round(float(q2["revenue_inr"].sum()), 2)
     correlations = completed[["order_amount", "discount_pct", "quantity", "delivery_minutes"]].corr()
     corr_pairs = []
     cols = list(correlations.columns)
@@ -79,6 +80,7 @@ def main() -> None:
             "q1_inr": round(float(q1), 2),
             "q2_median_inr": round(float(amount.quantile(0.5)), 2),
             "q3_inr": round(float(q3), 2),
+            "iqr_inr": round(float(iqr), 2),
             "lower_fence_inr": round(float(q1 - 1.5 * iqr), 2),
             "upper_fence_inr": round(float(q3 + 1.5 * iqr), 2),
             "outliers_below_lower_fence": int((amount < q1 - 1.5 * iqr).sum()),
