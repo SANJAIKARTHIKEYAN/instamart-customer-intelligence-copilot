@@ -43,8 +43,15 @@ def build_app(*, port=8051, render_host=None):
         g.group = group_for(request.method, request.path)
         if not limits.admit(g.group):
             return {"error": "busy"}, 429, {"Retry-After": "60"}
+        public_navigation = (
+            request.method == "GET"
+            and request.path in {"/", "/analytics"}
+            and request.headers.get("Sec-Fetch-Mode") == "navigate"
+            and request.headers.get("Sec-Fetch-Dest") == "document"
+        )
         if (request.host != authority or g.group == "denied"
-                or request.headers.get("Sec-Fetch-Site") == "cross-site"
+                or (request.headers.get("Sec-Fetch-Site") == "cross-site"
+                    and not public_navigation)
                 or request.headers.get("Origin", origin) != origin):
             return {"error": "forbidden"}, 403
         if request.query_string and request.path != "/api/v1/customers":
