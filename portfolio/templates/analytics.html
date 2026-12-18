@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Customer analytics · Instamart</title>
+<link rel="stylesheet" href="/static/dashboard.css">
+<link rel="stylesheet" href="/static/analytics.css">
+<script defer src="/static/analytics.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+<div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#00675c"/><path d="M10 24V17M18 24V9M26 24V13" stroke="#bcf3cb" stroke-width="4" stroke-linecap="round"/></svg>Instamart<span>Customer intelligence</span></div>
+<a href="/">← Prediction &amp; policy</a>
+</div></header>
+<main class="wrap">
+<div class="heading"><h1>Customer analytics</h1><span class="tag">Synthetic data</span></div>
+<p>Historical snapshot · 1 April – 30 September 2025 · Revenue includes completed orders only.</p>
+<nav aria-label="Analytics views">
+<a href="#overview">Overview</a><a href="#customers">Customers</a><a href="#segments">Segments</a>
+<a href="#retention">Retention</a><a href="#evaluation">Model evaluation</a>
+</nav>
+<h2 tabindex="-1" id="heading"></h2>
+<form id="filters" hidden autocomplete="off">
+{% if not config.READ_ONLY_DEMO %}
+<div><label for="q">Customer ID or city</label>
+<input type="search" id="q" maxlength="24" pattern="[A-Za-z0-9]*" title="Use letters and digits only" placeholder="C0001 or Chennai"></div>
+{% endif %}
+<div><label for="city">City</label><select id="city"><option value="">All cities</option>{% for c in cities %}<option>{{ c }}</option>{% endfor %}</select></div>
+<div><label for="sort">Sort by</label><select id="sort"><option value="id">ID</option><option value="city">City, then ID</option></select></div>
+<button class="solid">{{ "Apply filters" if config.READ_ONLY_DEMO else "Search" }}</button><button type="button" id="clear">Clear</button>
+</form>
+<p id="state" role="status"></p><button id="retry" hidden>Retry</button>
+<div id="content"></div>
+<dialog id="detail" aria-labelledby="detail-title">
+<div class="line"><h2 id="detail-title">Customer</h2><button id="close">Close</button></div>
+<div id="record" role="status"></div>
+</dialog>
+<noscript>JavaScript is required to load analytics.</noscript>
+</main>
+</body></html>

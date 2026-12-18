@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lapse prediction · Instamart</title>
+<link rel="stylesheet" href="/static/dashboard.css">
+<script defer src="/static/dashboard.js"></script>
+<link rel="stylesheet" href="/static/policy.css">
+<script defer src="/static/policy.js"></script>
+<script defer src="/static/support.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+<div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#00675c"/><path d="M10 24V17M18 24V9M26 24V13" stroke="#bcf3cb" stroke-width="4" stroke-linecap="round"/></svg>Instamart<span>Customer intelligence</span></div>
+<a class="history-link" href="/analytics">Analytics</a>
+<div id="health" role="status">Connecting</div>
+</div></header>
+<main class="wrap">
+<h1>Lapse prediction</h1>
+{% if config.READ_ONLY_DEMO %}<p>Read-only demo. Only fixed synthetic profiles are available. Refund actions are disabled.</p>{% endif %}
+<p>Estimate whether a synthetic customer went without a completed order in September 2025.</p>
+<div class="layout">
+{% if config.READ_ONLY_DEMO %}
+<form id="profile" class="presets" aria-labelledby="preset-title">
+<h2 id="preset-title">Choose a synthetic profile</h2>
+<p class="note">Select a shopper to run the saved model. Both profiles have the same total spend and differ only in order count and recency.</p>
+{% for key, row in presets.items() %}
+<button type="submit" name="preset" value="{{ key }}" aria-pressed="false" aria-controls="result" disabled>
+<strong>{{ key|capitalize }} shopper</strong>
+<span>{{ row.frequency }} completed orders &middot; Last order {{ row.recency }} {{ "day" if row.recency == 1 else "days" }} ago</span>
+</button>
+{% endfor %}
+<p class="note">Both spent INR {{ presets.occasional.monetary }} before 1 September 2025. All other model inputs stay fixed.</p>
+</form>
+{% else %}
+<form id="profile" novalidate autocomplete="off" data-example='{{ example|tojson }}'>
+<div class="line"><h2>Customer profile</h2><button class="light" id="example" type="button" disabled>Load example</button></div>
+<p class="note">Use synthetic data only. All fields are required.</p>
+<div id="fields"></div>
+<div class="actions"><button id="submit" disabled>Predict lapse <span aria-hidden="true">→</span></button><button type="button" id="reset" disabled>Reset</button></div>
+</form>
+{% endif %}
+<aside>
+<section class="result" tabindex="-1" id="result" aria-labelledby="title">
+<h2 id="title">Lapse probability</h2>
+<div class="meter" aria-live="polite" aria-atomic="true">
+<svg viewBox="0 0 240 142" aria-hidden="true">
+<path d="M18 120a102 102 0 0 1 204 0" stroke="#32615d"/>
+<path id="arc" d="M18 120a102 102 0 0 1 204 0" stroke="#adf0bb" pathLength="100" stroke-dasharray="0 100"/>
+</svg>
+<strong id="percent">—</strong><div class="axis"><span>0%</span><span>100%</span></div>
+</div>
+<div class="line output" aria-live="polite"><span>Model label</span><b id="label">Pending</b></div>
+<div role="status" id="message">{{ "Choose a profile to see the result." if config.READ_ONLY_DEMO else "Enter a profile or load the example to get a prediction." }}</div>
+<button type="button" id="retry" hidden>Retry</button>
+</section>
+<section class="info"><h2>How to read the result</h2>
+<p>The percentage is the model’s probability of lapse. The label is its separate prediction.</p>
+<dl><dt>1</dt><dd>Lapsed</dd><dt>0</dt><dd>Retained</dd></dl>
+<p>Random Forest · Synthetic demo<br>Based on activity before 1 Sep 2025.</p></section>
+</aside>
+</div>
+<section id="policy" data-mode="{{ policy_mode }}" aria-labelledby="policy-title">
+<div class="line">
+<h2 id="policy-title">Policy assistant</h2>
+<span class="mode">{% if policy_mode == "local" %}Local demo &middot; Gemini off{% elif policy_mode == "simulated" %}Simulated Gemini{% else %}Gemini &middot; Configured{% endif %}</span>
+</div>
+<p class="note">Choose a question to see the exact policy wording. This read-only demo uses synthetic policies and never sends profile data.</p>
+<div class="policy-grid">
+<div class="topics" role="group" aria-label="Policy questions">
+{% for key, question in questions.items() %}
+<button type="button" value="{{ key }}" aria-pressed="false" aria-controls="evidence">{{ question }}</button>
+{% endfor %}
+</div>
+<div id="evidence" role="status" aria-atomic="true" tabindex="-1">
+<h3 id="topic">Policy evidence</h3>
+<p id="answer">The answer and its source will appear here when a policy covers the question.</p>
+<p id="citation"></p>
+</div>
+</div>
+</section>
+{% include "support.html" %}
+<noscript>Enable JavaScript to use the prediction form.</noscript>
+</main>
+</body></html>

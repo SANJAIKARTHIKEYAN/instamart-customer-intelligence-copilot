@@ -1,0 +1,18 @@
+<div class="exercises">
+{% for kind, title, summary, fixtures in [
+  ("triage", "Ticket routing", "Choose a masked demo ticket to see its category, destination and priority. No ticket is sent.", tickets),
+  ("refund", "Refund simulator", "Choose a synthetic case. Eligible actions are saved locally once per case. No payments or messages are sent.", cases)
+] if kind != 'refund' or not config.READ_ONLY_DEMO %}
+<section class="exercise" data-kind="{{ kind }}" data-mode="{{ policy_mode }}" aria-labelledby="{{ kind }}-title">
+<h2 id="{{ kind }}-title">{{ title }}</h2>
+<p class="provider">{% if policy_mode == 'local' %}Local demo · Gemini off{% elif policy_mode == 'simulated' %}Simulated Gemini{% else %}Gemini configured{% endif %}</p>
+<p class="note">{{ summary }}</p>
+<div class="choices" role="group" aria-label="{{ title }}">
+{% for key, label in fixtures.items() %}
+<button type="button" value="{{ key }}" aria-pressed="false" aria-controls="{{ kind }}-out">{{ label }}</button>
+{% endfor %}
+</div>
+<div class="outcome" id="{{ kind }}-out" role="status" aria-atomic="true">Select a case to see the result.</div>
+</section>
+{% endfor %}
+</div>
