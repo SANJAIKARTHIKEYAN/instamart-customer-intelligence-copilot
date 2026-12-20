@@ -4,7 +4,7 @@ from pathlib import Path
 from flask import Flask, request, render_template
 from werkzeug.exceptions import HTTPException
 
-from .analytics import views
+from .analytics import views, public_dashboard
 from .capacity import Capacity
 from .support import CASES, TICKETS, STATE, support_routes
 from .policy import Local, QUESTIONS, policy_routes
@@ -28,6 +28,7 @@ def create_app(*, policy_provider=None, simulation_db=STATE, capacity=None, read
         presets = {"occasional":sample, "frequent":dict(sample, frequency=20, recency=1)}
         if not all(validate(profile) for profile in presets.values()):
             raise ValueError("Invalid synthetic fixtures")
+        app.config["SHOPPER_PRESETS"] = presets
     provider = Local() if policy_provider is None else policy_provider
     capacity = capacity or Capacity()
     app.register_blueprint(policy_routes(provider, capacity))
@@ -67,6 +68,8 @@ def create_app(*, policy_provider=None, simulation_db=STATE, capacity=None, read
 
     @app.get("/")
     def dashboard():
+        if read_only_demo:
+            return public_dashboard()
         example = None if read_only_demo else json.loads(Path(__file__).with_name("example.json").read_text("utf-8"))
         return render_template("dashboard.html", example=example, presets=presets, policy_mode=provider.mode,
                                questions={k: v[0] for k, v in QUESTIONS.items()},

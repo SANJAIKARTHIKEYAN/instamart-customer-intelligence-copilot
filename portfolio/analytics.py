@@ -4,12 +4,42 @@ import sqlite3
 
 from flask import Blueprint, current_app, render_template, request
 from . import history
+from .policy import QUESTIONS
+from .support import TICKETS
 
 views = Blueprint("analytics", __name__)
 
 
+def september_cohort():
+    """Count unique prior buyers, independently of the Premium test ranking."""
+    with history.database() as db:
+        row = db.execute("""
+            WITH flags AS (
+                SELECT customer_id, MAX(order_ts < ?) AS prior,
+                       MAX(order_ts >= ? AND order_ts < ?) AS returned
+                FROM orders WHERE status = 'completed'
+                GROUP BY customer_id
+            )
+            SELECT COUNT(*) AS eligible, COALESCE(SUM(returned), 0) AS returned
+            FROM flags WHERE prior = 1
+        """, (history.LABEL["from"], history.LABEL["from"], "2025-10-01")).fetchone()
+    return dict(row)
+
+
+def public_dashboard():
+    try:
+        cohort = september_cohort()
+    except (OSError, sqlite3.Error, ValueError):
+        cohort = None
+    return render_template("public.html", cities=history.CITIES, cohort=cohort,
+                           profiles=current_app.config["SHOPPER_PRESETS"],
+                           questions=QUESTIONS, tickets=TICKETS)
+
+
 @views.get("/analytics")
 def page():
+    if current_app.config["READ_ONLY_DEMO"]:
+        return public_dashboard()
     return render_template("analytics.html", cities=history.CITIES)
 
 

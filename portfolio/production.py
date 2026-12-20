@@ -13,7 +13,7 @@ from flask import request, g
 from . import create_app, history, volume
 
 ASSETS = frozenset({"analytics.css","analytics.js","dashboard.css","dashboard.js",
-                    "policy.css","policy.js","support.js"})
+                    "policy.css","policy.js","support.js","public.css","public.js"})
 READ = frozenset({"/", "/analytics", "/api/v1/schema", "/api/v1/summary", "/api/v1/analytics",
                   "/api/v1/segments", "/api/v1/retention", "/api/v1/customers", "/api/v1/evaluation"})
 HEALTH = {"/api/v1/live", "/api/v1/ready"}

@@ -168,7 +168,8 @@ function customers(data) {
   return [el("section",table(count(data.total)+" matches · Select an ID for details",
       ["Customer ID","City","RFM segment"],data.items.map(r=>[customerLink(r.customer_id),r.city,r.segment||"Unassigned"])),pager)];
 }
-const views = {overview,customers,segments,retention,evaluation};
+const publicDemo = Boolean(id("intelligence"));
+const views = publicDemo ? {overview,customers,segments} : {overview,customers,segments,retention,evaluation};
 async function load(focus=false) {
   const ticket = ++version;
   const view = current;
@@ -188,12 +189,36 @@ async function load(focus=false) {
     id("state").textContent = view==="customers" ? data.total + (data.total === 1 ? " result" : " results") + " · Page " + page : "";
   } catch {
     if (ticket !== version) return;
-    id("state").textContent = "History unavailable. Check the local service and retry.";
+    id("state").textContent = "Could not load this report. Please try again.";
     id("retry").hidden = false;
   }
 }
 function navigate(focus) {
   const hash = location.hash.slice(1);
+  if (publicDemo) {
+    const support = hash === "support";
+    id("intelligence").hidden = support;
+    id("copilot").hidden = !support;
+    id("open-support").setAttribute("aria-pressed", String(support));
+    id("open-intelligence").setAttribute("aria-pressed", String(!support));
+    const analysis = Object.hasOwn(views, hash) || hash === "evaluation" ||
+        (!hash && location.pathname === "/analytics");
+    id("comparison").hidden = analysis || hash === "retention";
+    id("returns").hidden = analysis;
+    id("reports").hidden = !analysis;
+    for (const link of document.querySelectorAll("nav a")) {
+      if (link.hash === (hash === "#retention" ? hash : "#compare"))
+        link.setAttribute("aria-current","page");
+      else link.removeAttribute("aria-current");
+    }
+    id("detail").close();
+    if (support || !analysis) {
+      version++;
+      if (!support) window.loadComparison();
+      return;
+    }
+    focus = false;
+  }
   current = Object.hasOwn(views,hash) ? hash : "overview";
   for (const link of document.querySelectorAll("nav a")) {
     if (link.hash.slice(1)===current) {

@@ -96,3 +96,34 @@ class RenderDemoTests(TestCase):
                                            headers={**nav, "Origin": origin}).status_code, 403)
         wrong_host = self.client.get("/", base_url="https://elsewhere.invalid", headers=nav)
         self.assertIn(wrong_host.status_code, (400, 403))
+
+    def test_public_dashboard_and_return_population(self):
+        for url in ("/", "/analytics"):
+            html = self.call(url).get_data(as_text=True)
+            self.assertIn("Customer Intelligence", html)
+            self.assertIn("Support Copilot", html)
+            self.assertNotIn("Model evaluation", html)
+            self.assertIn('max="1156" value="713"', html)
+            self.assertIn('Lapsed · 443', html)
+            self.assertIn("61.68%", html)
+            self.assertIn("38.32%", html)
+            self.assertEqual(html.count("data-preset="), 2)
+        for asset in ("public.js", "public.css"):
+            response = self.call("/static/" + asset)
+            self.assertEqual(response.status_code, 200)
+            response.close()
+        self.assertEqual(self.call("/static/unknown.js").status_code, 403)
+        self.assertEqual(self.call("/api/v1/retention").json["premium_test_count"], 40)
+
+    def test_support_choices(self):
+        for key in ("refund", "delivery", "payment", "privacy", "escalation", "scope"):
+            result = self.call("/api/v1/policy", method="POST", headers={"Origin": BROWSER},
+                               json={"question_id": key}).json
+            self.assertEqual(result["status"], "unsupported" if key == "scope" else "supported")
+            self.assertEqual(len(result["sources"]), 0 if key == "scope" else 1)
+        for key, route in (("charge", "support_queue"), ("delay", "premium_desk"),
+                           ("security", "security_team"), ("login", "support_queue")):
+            result = self.call("/api/v1/triage", method="POST", headers={"Origin": BROWSER},
+                               json={"fixture": key}).json
+            self.assertEqual(result["route"], route)
+            self.assertEqual(result["priority"], "NORMAL" if route == "support_queue" else "HIGH")

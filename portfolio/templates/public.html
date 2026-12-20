@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Instamart · Customer Intelligence &amp; Support Copilot</title>
+<link rel="stylesheet" href="/static/analytics.css">
+<link rel="stylesheet" href="/static/public.css">
+<script defer src="/static/public.js"></script>
+<script defer src="/static/analytics.js"></script>
+</head>
+<body>
+<div class="sky" aria-hidden="true">
+<svg viewBox="0 0 80 80"><path fill="#ff9958" d="M9 72Q37 7 54 27T9 72"/><path stroke="#de6826" stroke-width="3" d="M29 36l8 7m-6 8 6 6"/><path fill="#249a76" d="M49 30Q39 1 51 5Q61 8 54 24Q68 0 74 12Q78 19 58 26Q81 22 77 32Q73 40 49 30"/></svg>
+<svg viewBox="0 0 80 80"><path fill="#f4bb49" d="M10 25H70L65 73H15Z"/><path fill="none" stroke="#00695d" stroke-width="5" d="M26 32V21a14 14 0 0 1 28 0v11M28 53q12 14 24 0"/></svg>
+<svg viewBox="0 0 80 80"><path fill="#ed7755" d="M40 24C-6 3 6 78 33 71L40 69C68 86 90 7 47 21Z"/><path fill="#158360" d="M41 23Q43 0 67 6Q63 23 41 23M40 25Q23 28 24 8Q40 7 40 25"/></svg>
+<svg viewBox="0 0 80 80"><g fill="none" stroke="#168a77" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M4 12H15L25 56H65M21 44H64L73 21H18M36 23V41M53 23V41"/><circle cx="31" cy="67" r="4"/><circle cx="59" cy="67" r="4"/></g></svg>
+<svg viewBox="0 0 80 80"><circle cx="40" cy="42" r="29" fill="#ffb443"/><path fill="#18865b" d="M40 19Q38 -2 67 5Q61 20 40 19"/></svg>
+</div>
+
+<header><div><strong><svg width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#00695d"/><path d="M10 24V16M18 24V9M26 24V13" stroke="#adf4c1" stroke-width="4" stroke-linecap="round"/></svg> Instamart</strong><div class="route" aria-hidden="true"><svg viewBox="0 0 80 52"><path stroke="#7ccbb1" stroke-width="2" d="M0 24H14M6 31H16M4 18H10"/><g><path fill="#00695d" d="M15 41V30H40L44 37H54L61 22H66L73 41Z"/><rect x="16" y="13" width="23" height="19" rx="3" fill="#f7b855"/><path fill="none" stroke="#fff" stroke-width="2" d="M22 20q5 11 11 0"/><path stroke="#123633" stroke-width="3" fill="none" d="M64 30L60 16H53M18 31H44"/><path stroke="#168a77" stroke-width="7" stroke-linecap="round" d="M43 26L49 15"/><path stroke="#123633" stroke-width="4" fill="none" d="M43 26L51 28L50 37M48 15L54 21L60 18"/><circle cx="51" cy="9" r="6" fill="#efaa72"/><path fill="#00695d" d="M45 12Q40 0 53 2L60 8H50L49 12Z"/></g><g class="wheels" fill="#fff" stroke="#113b35" stroke-width="4"><circle cx="26" cy="43" r="7"/><circle cx="66" cy="43" r="7"/></g></svg></div>
+<small>Synthetic data</small><button id="pause" aria-label="Pause motion">Ⅱ</button></div></header>
+
+<main>
+<div class="switch" role="group" aria-label="Main views">
+  <button id="open-intelligence" aria-pressed="true">Customer Intelligence</button>
+  <button id="open-support" aria-pressed="false">Support Copilot</button>
+</div>
+<noscript>Enable JavaScript for predictions and support examples.</noscript>
+<div id="intelligence" class="view">
+<nav aria-label="Customer reports">
+  <a href="#compare">Compare shoppers</a>
+  <a href="#retention">September returns</a>
+  <a href="#overview">Overview</a>
+  <a href="#customers">Customers</a>
+  <a href="#segments">Segments</a>
+</nav>
+<div id="comparison">
+  <h1>Will these shoppers return?</h1>
+  <p>Both spent ₹{{ profiles.occasional.monetary }} before 1 September 2025. Only order count and time since the last order differ.</p>
+  <div class="pair">
+  {% for key, profile in profiles.items() %}
+    <article class="shopper {{ key }}">
+      <h2>{{ key|capitalize }} shopper</h2>
+      <p>{{ profile.frequency }} completed orders · Last order {{ profile.recency }} day{{ 's' if profile.recency != 1 }} ago</p>
+      <div data-preset="{{ key }}" role="status">Calculating lapse risk…</div>
+    </article>
+  {% endfor %}
+  </div>
+  <p class="hint">Lapse risk is the model’s estimate of no completed order in September. The two profiles are examples.</p>
+</div>
+<article id="returns">
+  <div class="row"><h2>September 2025 return rate</h2><small>Observed</small></div>
+  {% if cohort and cohort.eligible %}
+  {% set total = cohort.eligible %}{% set back = cohort.returned %}
+  <p>Of {{ "{:,}".format(total) }} shoppers with a completed order before September, {{ back }} completed another order that month.</p>
+  <div class="row"><b>Returned · {{ back }}</b><b>Lapsed · {{ total - back }}</b></div>
+  <progress max="{{ total }}" value="{{ back }}" aria-label="September returns"></progress>
+  <div class="row numbers"><strong>{{ "%.2f"|format(100*back/total) }}%</strong><strong>{{ "%.2f"|format(100*(total-back)/total) }}%</strong></div>
+  {% else %}<p>Return data is unavailable. Reload to try again.</p>{% endif %}
+</article>
+<div id="reports" hidden>
+<p>1 April – 30 September 2025 · Revenue includes only completed orders.</p>
+<h2 tabindex="-1" id="heading"></h2>
+<form id="filters" hidden autocomplete="off">
+{% if not config.READ_ONLY_DEMO %}
+<div><label for="q">Customer ID or city</label>
+<input type="search" id="q" maxlength="24" pattern="[A-Za-z0-9]*" title="Use letters and digits only" placeholder="C0001 or Chennai"></div>
+{% endif %}
+<div><label for="city">City</label><select id="city"><option value="">All cities</option>{% for c in cities %}<option>{{ c }}</option>{% endfor %}</select></div>
+<div><label for="sort">Sort by</label><select id="sort"><option value="id">ID</option><option value="city">City, then ID</option></select></div>
+<button class="solid">{{ "Apply filters" if config.READ_ONLY_DEMO else "Search" }}</button><button type="button" id="clear">Clear</button>
+</form>
+<p id="state" role="status"></p><button id="retry" hidden>Retry</button>
+<div id="content"></div>
+<dialog id="detail" aria-labelledby="detail-title">
+<div class="line"><h2 id="detail-title">Customer</h2><button id="close">Close</button></div>
+<div id="record" role="status"></div>
+</dialog>
+
+</div>
+</div>
+<div id="copilot" class="view" hidden>
+<h1>Support Copilot</h1>
+<p>Explore policy answers and see how sample tickets reach the right team.</p>
+<div class="pair">
+{% for kind,title,label,items in [('policy','Policy lookup','Policy question',questions),('triage','Ticket routing','Example ticket',tickets)] %}
+<article>
+  <h2>{{ title }}</h2>
+  <label for="{{ kind }}">{{ label }}</label>
+  <select id="{{ kind }}">
+  {% for key,item in items.items() %}<option value="{{ key }}">{{ item[0] }}</option>{% endfor %}
+  </select>
+  <div class="note" id="{{ kind }}-answer" role="status"></div>
+</article>
+{% endfor %}
+</div>
+<p class="hint">Local examples only. Gemini is off. No ticket is sent and no refund is issued.</p>
+</div>
+<footer>Read-only demo · Synthetic grocery orders · April–September 2025</footer>
+</main></body></html>
