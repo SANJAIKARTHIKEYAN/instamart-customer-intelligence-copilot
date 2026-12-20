@@ -207,7 +207,7 @@ function navigate(focus) {
     id("returns").hidden = analysis;
     id("reports").hidden = !analysis;
     for (const link of document.querySelectorAll("nav a")) {
-      if (link.hash === (hash === "#retention" ? hash : "#compare"))
+      if (link.hash === (hash === "retention" ? "#retention" : "#compare"))
         link.setAttribute("aria-current","page");
       else link.removeAttribute("aria-current");
     }
