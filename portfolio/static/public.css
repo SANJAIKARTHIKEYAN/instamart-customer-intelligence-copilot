@@ -1,3 +1,7 @@
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   overflow-x: clip;
   background:
@@ -185,15 +189,9 @@ button:active {
   }
 }
 
-@keyframes slide {
-  from {
-    transform: translateX(var(--dir, 20px));
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+@keyframes view-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes lift {
@@ -207,27 +205,10 @@ button:active {
   }
 }
 
-section:not([hidden]) {
-  animation: slide 0.4s ease-out both;
-}
-
 .note b,
 .note p {
   display: block;
   animation: lift 0.35s ease-out both;
-}
-
-.stats section {
-  animation: lift 0.36s ease-out both;
-}
-.stats section:nth-child(2) {
-  animation-delay: 55ms;
-}
-.stats section:nth-child(3) {
-  animation-delay: 110ms;
-}
-.stats section:nth-child(4) {
-  animation-delay: 165ms;
 }
 
 .trigger {
@@ -574,6 +555,10 @@ article,
   min-width: 0;
   box-shadow: 0 5px 24px #163b3206;
 }
+/* Restore the contrasting revenue card after the shared white card rule. */
+#content .stats section:first-child {
+  background: #103c3d;
+}
 article {
   padding: 23px;
 }
@@ -668,10 +653,7 @@ select {
   align-items: center;
 }
 .view:not([hidden]) {
-  animation: slide 0.35s ease-out;
-}
-#intelligence {
-  --dir: -18px;
+  animation: view-fade 0.2s ease-out;
 }
 nav {
   margin: 18px 0;
