@@ -719,3 +719,90 @@ nav {
 .drawer button {
   text-transform: none;
 }
+
+/* Fresh Jade public dashboard shell. Keep the original fixture/report IDs and
+ * dropdown handlers intact; existing demo restrictions remain unchanged. */
+body.jade-public {color:var(--jade-ink);background:radial-gradient(ellipse at 8% 8%,#b8f3e5 0%,transparent 60%),radial-gradient(ellipse at 86% 74%,#75e1c6 0%,transparent 64%),linear-gradient(133deg,#d1fae5,#9be8d7 53%,#c7f7e8);background-attachment:fixed}
+.jade-public .jade-shell {display:grid;grid-template-columns:clamp(11.5rem,17vw,16rem) minmax(0,1fr);gap:1.1rem;max-width:1700px;margin:auto;padding:1rem;min-height:100vh}
+.jade-public .jade-sidebar {display:flex;flex-direction:column;gap:1.5rem;position:sticky;align-self:start;top:1rem;min-height:calc(100dvh - 2rem);padding:1.15rem .75rem;border-radius:1.35rem;background:var(--jade-glass);border:1px solid var(--jade-border);box-shadow:0 10px 28px #00695d14;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.jade-public .jade-brand {display:flex;flex-direction:column;gap:.15rem;padding:.6rem .6rem 0}
+.jade-public .jade-brand strong {font-size:1.65rem;font-weight:800;letter-spacing:-.055em;line-height:1.1}
+.jade-public .jade-brand span {font-size:.86rem;font-weight:550}
+.jade-public .jade-sidebar nav {display:flex;flex-direction:column;gap:.4rem;align-items:stretch;border:0;margin:0;padding:0}
+.jade-public .jade-sidebar nav a {display:flex;align-items:center;gap:.85rem;padding:.85rem .8rem;border-radius:.85rem;min-height:46px;font-size:.92rem;line-height:1.2;text-decoration:none;font-weight:650;color:var(--jade-ink);border:1px solid transparent}
+.jade-public .jade-sidebar nav a span[aria-hidden=true] {width:1.5rem;flex:none;text-align:center;font-size:1.2rem}
+.jade-public .jade-sidebar nav a:hover {background:#e6fff2ab;border-color:#ffffffbb;transform:translateX(2px)}
+.jade-public .jade-sidebar nav a[aria-current=page] {background:linear-gradient(180deg,#087f65,var(--jade));color:#fff;box-shadow:0 5px 14px #00695d29;border-color:#a5f6de95}
+.jade-public .jade-workspace {min-width:0;display:flex;flex-direction:column}
+.jade-public .jade-toolbar {background:none;border:0;box-shadow:none}
+.jade-public .jade-toolbar>div {width:100%;padding:0;min-height:48px;justify-content:flex-end;flex-wrap:wrap}
+.jade-public .jade-toolbar small {color:var(--jade-ink);font-size:.8rem;font-weight:550;border:1px solid #fff;background:#effff79e;padding:.6rem .9rem;margin:0}
+.jade-public #pause.jade-motion-switch {width:auto;height:auto;display:flex;min-height:40px;gap:.45rem;padding:.45rem .65rem;color:var(--jade-ink)}
+.jade-public main {width:100%;padding:0 0 1.5rem;margin:0}
+.jade-public h1 {font-size:clamp(2rem,3.4vw,3.05rem);font-weight:850;letter-spacing:-.055em;margin:.1rem 0 .65rem;line-height:1.1;color:var(--jade-ink)}
+.jade-public h2,.jade-public h3 {font-weight:800;letter-spacing:-.025em;color:var(--jade-ink)}
+.jade-public h3 {font-size:1.25rem}
+.jade-public p {color:#365d55}
+.jade-public #heading {margin:.1rem 0 .25rem}
+.jade-public #content .stats section:first-child {background:var(--jade-glass);color:var(--jade-ink)}
+.jade-public #content .stats section:first-child strong {color:var(--jade-ink)}
+.jade-public #content .stats {margin-top:1rem}
+.jade-public #content section {border-color:var(--jade-border);background:var(--jade-glass);padding:1.05rem}
+.jade-public #content .jade-primary-stats section {padding:1.1rem .85rem}
+.jade-public #content .jade-primary-stats {margin-top:.85rem}
+.jade-public .jade-overview-panels {margin-top:1rem}
+.jade-public .jade-overview-panels p {font-size:.82rem;margin:.3rem 0 .6rem}
+.jade-public .jade-overview-panels .chart svg {max-width:4.25rem;height:clamp(9rem,20vh,14rem);background:transparent}
+.jade-public .jade-overview-panels .chart b {font-size:.83rem;}
+.jade-public #intelligence {min-width:0}
+.jade-public #intelligence:not([hidden]),.jade-public #copilot:not([hidden]) {animation:jade-fade 300ms var(--jade-ease)}
+.jade-public #returns {margin-top:1rem;border-radius:1.15rem;padding:1rem;background:var(--jade-glass)}
+.jade-public #returns p {margin-bottom:.7rem;font-size:.85rem}
+.jade-return-cards {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem}
+.jade-public .jade-return-cards section,.jade-public #content .jade-return-cards section {background:#effff78c;box-shadow:none;border:1px solid #fff;border-radius:1rem;padding:1rem .95rem}
+.jade-return-cards b,.jade-return-cards strong {font-size:1rem;font-weight:750;line-height:1.3}
+.jade-return-cards progress {--base:#b2e8d7;--fill:var(--jade);margin:.65rem 0 0;accent-color:var(--jade)}
+.jade-return-cards progress::-webkit-progress-value {background:linear-gradient(90deg,var(--jade),#0da780);animation:grow 700ms var(--jade-ease)}
+.jade-public article.shopper {background:var(--jade-glass);color:var(--jade-ink);border:1px solid #fff}
+.jade-public article.shopper :is(h2,p,span,b) {color:var(--jade-ink)}
+.jade-public article.shopper strong {color:var(--jade);font-weight:800}
+.jade-public article.shopper progress {--fill:var(--jade);--base:#a7ded1}
+.jade-public :is(button,select,input) {border-color:#ffffffd9;background:#effff8c4;color:var(--jade-ink)}
+.jade-public :is(button.solid,.jade-chart-toggle button[aria-pressed=true]) {background:var(--jade);color:#fff;border-color:var(--jade)}
+.jade-public .jade-chart-toggle button:not([aria-pressed=true]) {background:transparent}
+.jade-public .picker .trigger {background:#effff8ce;border-color:#a0d5c4}
+.jade-public .drawer {background:#f1fff9;border-color:#c4e8d9}
+.jade-public .note {background:#e6fff5be;border:1px solid #fff}
+.jade-public .jade-motion-switch:active {transform:scale(.97)}
+.jade-public #content .stats section {font-variant-numeric:tabular-nums}
+@media(max-width:1200px) {
+ .jade-public .jade-shell {grid-template-columns:12.6rem minmax(0,1fr);gap:.8rem}
+ .jade-public .jade-sidebar {padding:.8rem .55rem}
+ .jade-public .jade-sidebar nav a{font-size:.86rem;padding:.7rem .65rem}
+}
+@media(max-width:880px){
+ .jade-public .jade-shell {grid-template-columns:1fr;padding:.8rem;gap:.8rem}
+ .jade-public .jade-sidebar {position:static;min-height:auto;padding:.75rem;gap:.8rem}
+ .jade-public .jade-brand {padding:.25rem .4rem}
+ .jade-public .jade-brand strong {font-size:1.35rem}
+ .jade-public .jade-sidebar nav {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem}
+ .jade-public .jade-sidebar nav a {grid-column:auto!important;min-width:0;font-size:.78rem;gap:.4rem;text-align:left;white-space:normal}
+ .jade-public .jade-sidebar nav a span[aria-hidden=true]{width:1.25rem}
+ .jade-public .jade-toolbar>div {justify-content:space-between;min-height:42px}
+ .jade-public .jade-toolbar small{font-size:.7rem;padding:.45rem .55rem}
+ .jade-public .jade-toolbar #pause {font-size:.72rem;padding:.4rem .5rem}
+}
+@media(max-width:480px){
+ .jade-public .jade-shell {padding:.5rem;gap:.6rem}
+ .jade-public .jade-sidebar nav {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .jade-return-cards{grid-template-columns:1fr}
+ .jade-public #content .jade-primary-stats section {padding:.75rem .55rem}
+ .jade-public .jade-overview-panels .chart b{font-size:.7rem}
+ .jade-public .jade-donut-layout {gap:.45rem}
+ .jade-segment-legend b,.jade-segment-legend li{font-size:.72rem}
+}
+/* The switch can settle when motion is toggled off; OS reduced-motion wins. */
+@media(prefers-reduced-motion:no-preference){
+ .still .jade-motion-switch .jade-switch-track{transition:background 200ms!important}
+ .still .jade-motion-switch .jade-switch-track>span{transition:transform 200ms var(--jade-ease)!important}
+}

@@ -115,6 +115,21 @@ class RenderDemoTests(TestCase):
         self.assertEqual(self.call("/static/unknown.js").status_code, 403)
         self.assertEqual(self.call("/api/v1/retention").json["premium_test_count"], 40)
 
+    def test_fresh_jade_keeps_public_controls_and_observed_values(self):
+        for url in ("/", "/analytics"):
+            response = self.call(url)
+            html = response.get_data(as_text=True)
+            self.assertIn('class="jade-public"', html)
+            self.assertIn('class="jade-waves"', html)
+            self.assertIn('role="switch" aria-label="Animation and background motion"', html)
+            for view in ("overview", "compare", "customers", "segments", "retention", "support"):
+                self.assertIn(f'href="#{view}"', html)
+            self.assertNotIn("Model evaluation", html)
+            self.assertIn('max="1156" value="713"', html)
+            self.assertIn('max="1156" value="443"', html)
+            self.assertEqual(html.count("data-preset="), 2)
+            self.assertEqual(response.status_code, 200)
+
     def test_support_choices(self):
         for key in ("refund", "delivery", "payment", "privacy", "escalation", "scope"):
             result = self.call("/api/v1/policy", method="POST", headers={"Origin": BROWSER},

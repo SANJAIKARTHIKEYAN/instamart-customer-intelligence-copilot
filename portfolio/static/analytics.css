@@ -68,3 +68,132 @@ dd{margin:0}
  .stack tr{margin-bottom:14px}
  .stack td button{min-height:44px}
 }
+
+/* Fresh Jade: shared analytics surfaces and presentation-only motion. */
+:root { --jade:#00695D; --mint:#D1FAE5; --cloud:#F8FAFC; --jade-ink:#082f29; --jade-glass:rgba(241,255,250,.61); --jade-border:rgba(255,255,255,.9); --jade-ease:cubic-bezier(.22,.8,.26,1); }
+.jade-public,.jade-analytics {
+ color:var(--jade-ink); background:radial-gradient(ellipse at 8% 8%,#b8f3e5 0%,transparent 60%),radial-gradient(ellipse at 86% 74%,#75e1c6 0%,transparent 64%),linear-gradient(133deg,#d1fae5,#9be8d7 53%,#c7f7e8);
+ background-attachment:fixed; min-height:100vh; isolation:isolate;
+}
+.jade-waves { position:fixed; inset:0; overflow:hidden; pointer-events:none; z-index:-1; }
+.jade-waves:before,.jade-waves:after {
+ content:"";position:absolute;inset:-48% -35%;pointer-events:none;will-change:transform;
+}
+.jade-waves:before {
+ background:radial-gradient(ellipse at 55% 3%,transparent 42%,#e4fff4be 45%,#c5fff1bb 48%,#90eedb66 52%,transparent 59%);
+ transform:rotate(-24deg) translate(-5%,-2%);animation:jade-wave 18s ease-in-out infinite alternate;
+}
+.jade-waves:after {
+ background:radial-gradient(ellipse at 40% 100%,transparent 43%,#ddfff4aa 47%,#aff8df91 51%,#83e5c879 52%,transparent 61%);
+ transform:rotate(-38deg) translate(0,3%);animation:jade-wave-secondary 20s ease-in-out infinite alternate;
+}
+@keyframes jade-wave {from{transform:rotate(-24deg) translate(-5%,-2%)}to{transform:rotate(-16deg) translate(8%,5%)}}
+@keyframes jade-wave-secondary {from{transform:rotate(-38deg) translate(0,3%)}to{transform:rotate(-46deg) translate(-8%,-5%)}}
+.jade-public :is(button,a,select,input,summary),.jade-analytics :is(button,a,select,input,summary) {
+ transition:background-color 200ms,color 200ms,border-color 200ms,box-shadow 200ms,transform 200ms var(--jade-ease);
+}
+:is(.jade-public,.jade-analytics) :is(button,a,summary):not(:disabled):active {transform:scale(.98)}
+:is(.jade-public,.jade-analytics) :is(button,a,select,input,summary):focus-visible {outline:3px solid #00695D;outline-offset:3px}
+:is(.jade-public,.jade-analytics) :is(select,input):focus-visible {box-shadow:0 0 0 4px #00695d24}
+:is(.jade-public,.jade-analytics) :is(#content section,article,#filters,dialog) {
+ background:var(--jade-glass);border:1px solid var(--jade-border);border-radius:1.2rem;box-shadow:0 10px 24px #075a4b13,inset 0 1px 1px #fff8;
+ backdrop-filter:blur(13px);-webkit-backdrop-filter:blur(13px);min-width:0;
+}
+:is(.jade-public,.jade-analytics) #content .stats section {background:var(--jade-glass);color:var(--jade-ink);padding:1rem;display:grid;align-content:center;gap:.35rem;animation:jade-tile 350ms var(--jade-ease) backwards}
+:is(.jade-public,.jade-analytics) #content .stats section strong {color:var(--jade-ink);font-size:clamp(1.2rem,2.05vw,1.8rem);letter-spacing:-.04em;font-weight:800;line-height:1.15;overflow-wrap:anywhere}
+:is(.jade-public,.jade-analytics) .stats section:nth-child(2){animation-delay:60ms}
+:is(.jade-public,.jade-analytics) .stats section:nth-child(3){animation-delay:120ms}
+:is(.jade-public,.jade-analytics) .stats section:nth-child(4){animation-delay:180ms}
+:is(.jade-public,.jade-analytics) .stats section:nth-child(5){animation-delay:240ms}
+:is(.jade-public,.jade-analytics) .stats section:nth-child(6){animation-delay:300ms}
+@keyframes jade-tile {from{opacity:0;translate:0 10px}to{opacity:1;translate:0 0}}
+@keyframes jade-fade {from{opacity:0;translate:0 5px}to{opacity:1;translate:0 0}}
+:is(.jade-public,.jade-analytics) .jade-primary-stats {grid-template-columns:repeat(4,minmax(0,1fr));gap:.95rem}
+:is(.jade-public,.jade-analytics) #content .jade-stat-with-icon {grid-template-columns:auto minmax(0,1fr);column-gap:.7rem;grid-template-rows:auto auto;align-items:center}
+.jade-stat-label {font-size:.84rem;font-weight:650}
+.jade-stat-with-icon .jade-stat-icon {grid-column:1;grid-row:1/3;background:#a8f4d69e;color:#005b4d;border-radius:.8rem;width:2.65rem;height:2.65rem;display:grid;place-items:center;font-size:1.3rem;line-height:1}
+.jade-stat-with-icon .jade-stat-label,.jade-stat-with-icon strong {grid-column:2}
+.jade-stat-icon svg,.jade-sidebar nav svg {width:1.45rem;height:1.45rem;flex:none}
+.jade-overview-panels {grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:1rem}
+.jade-overview-panels>section {animation:jade-tile 350ms var(--jade-ease) backwards;animation-delay:150ms}
+.jade-panel-heading {display:flex;justify-content:space-between;align-items:center;gap:.7rem;flex-wrap:wrap}
+.jade-panel-heading h3 {margin:0}
+.jade-chart-toggle {display:inline-flex;border:1px solid #ffffffc2;border-radius:999px;padding:3px;background:#a9eed88c;max-width:100%}
+.jade-chart-toggle button {min-height:34px;line-height:1.1;font-size:.73rem;border:0;border-radius:999px;background:transparent;padding:.4rem .7rem}
+.jade-chart-toggle button[aria-pressed=true] {background:var(--jade);color:#fff;box-shadow:0 3px 9px #004b3e22}
+.jade-monthly-chart {min-height:12rem;align-items:stretch;gap:.55rem;padding:1.2rem 0 .65rem;background:repeating-linear-gradient(to top,transparent 0,transparent calc(25% - 1px),#74bba838 calc(25% - 1px),#74bba838 25%)}
+.jade-monthly-chart div {grid-template-rows:1.2rem 1fr 1.2rem;min-width:0;gap:.25rem;align-items:center}
+.jade-monthly-chart svg {height:clamp(8rem,17vh,13rem);width:100%;max-width:4.3rem;background:transparent;border-radius:.3rem}
+.jade-monthly-chart rect {fill:var(--jade);transform-origin:bottom;transform-box:fill-box;animation:jade-bar 700ms var(--jade-ease)}
+.jade-monthly-chart div:nth-child(even) rect {fill:#12a67e}
+.jade-monthly-chart div:last-child rect {fill:var(--jade)}
+.jade-monthly-chart div:nth-child(2) rect {animation-delay:60ms}
+.jade-monthly-chart div:nth-child(3) rect {animation-delay:120ms}
+.jade-monthly-chart div:nth-child(4) rect {animation-delay:180ms}
+.jade-monthly-chart div:nth-child(5) rect {animation-delay:240ms}
+.jade-monthly-chart div:nth-child(6) rect {animation-delay:300ms}
+@keyframes jade-bar {from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.jade-donut-layout {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.65rem;align-items:center;margin:1rem 0}
+.jade-donut {width:min(100%,14rem);position:relative;aspect-ratio:1;display:grid;place-items:center}
+.jade-donut svg {width:100%;height:auto;transform:rotate(-90deg);animation:jade-donut-in 900ms var(--jade-ease)}
+@keyframes jade-donut-in {from{opacity:.15;clip-path:circle(0)}to{opacity:1;clip-path:circle(72%)}}
+.jade-donut-center {position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center}
+.jade-donut-center strong {font-size:clamp(1.05rem,2vw,1.65rem);font-weight:800}
+.jade-donut-center span {font-size:.72rem}
+.jade-donut-center .jade-count-visual {font-size:inherit}
+.jade-segment-legend {list-style:none;display:grid;gap:.65rem;margin:0;padding:0;min-width:0}
+.jade-segment-legend li {display:grid;grid-template-columns:.8rem minmax(0,1fr);gap:.15rem .5rem;align-items:center;font-size:.82rem;line-height:1.2}
+.jade-segment-legend b {grid-column:2;font-size:.78rem;font-variant-numeric:tabular-nums}
+.jade-segment-marker {width:.75rem;height:.75rem;border-radius:.22rem}
+.jade-segment-color-0{background:#00695D}.jade-segment-color-1{background:#39DDA2}.jade-segment-color-2{background:#F0CA49}.jade-segment-color-3{background:#A28BE7}
+.jade-motion-switch {display:inline-flex;gap:.5rem;align-items:center;white-space:nowrap;border:1px solid #fff;border-radius:999px;background:#e9fff6b5;color:var(--jade-ink);font-size:.8rem;font-weight:700;padding:.45rem .65rem;min-height:40px;cursor:pointer}
+.jade-switch-track {width:32px;height:19px;display:flex;align-items:center;padding:3px;border-radius:999px;background:#9bbfb3;transition:background 200ms}
+.jade-switch-track>span {width:13px;height:13px;flex:none;border-radius:50%;background:#fff;box-shadow:0 1px 4px #003c2f35;transition:transform 200ms var(--jade-ease)}
+.jade-motion-switch[aria-checked=true] .jade-switch-track{background:var(--jade)}
+.jade-motion-switch[aria-checked=true] .jade-switch-track>span{transform:translateX(13px)}
+.jade-counting{position:relative;display:inline-block;font-variant-numeric:tabular-nums}
+.jade-counting .jade-count-final{opacity:0}
+.jade-counting .jade-count-visual{position:absolute;inset:0;white-space:nowrap}
+.jade-count-target{font-variant-numeric:tabular-nums}
+:is(.jade-public,.jade-analytics) #content>section {animation:jade-fade 300ms var(--jade-ease)}
+:is(.jade-public,.jade-analytics) .scroller tr {transition:background-color 200ms}
+:is(.jade-public,.jade-analytics) .scroller tbody tr:hover {background:#e8fff4ad}
+:is(.jade-public,.jade-analytics) dialog[open] {animation:jade-tile 250ms var(--jade-ease)}
+:is(.jade-public,.jade-analytics) dialog::backdrop {background:#073c3460;backdrop-filter:blur(4px)}
+@media(hover:hover) and (pointer:fine){
+ :is(.jade-public,.jade-analytics) .stats section:hover{transform:translateY(-3px);box-shadow:0 13px 25px #00695d21;transition:transform 200ms var(--jade-ease),box-shadow 200ms}
+}
+@media(max-width:1120px){:is(.jade-public,.jade-analytics) .jade-primary-stats {grid-template-columns:repeat(2,minmax(0,1fr))}.jade-overview-panels{grid-template-columns:1fr}}
+@media(max-width:600px){
+ :is(.jade-public,.jade-analytics) .stats section:first-child{grid-column:auto}
+ :is(.jade-public,.jade-analytics) #content .jade-stat-with-icon {padding:.75rem;column-gap:.4rem}
+ .jade-stat-with-icon .jade-stat-icon{width:1.9rem;height:1.9rem;font-size:1rem}
+ .jade-stat-label{font-size:.72rem}
+ :is(.jade-public,.jade-analytics) #content .stats section strong{font-size:1.16rem}
+ .jade-donut-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .jade-monthly-chart{gap:.2rem}
+ .jade-chart-toggle button{padding:.35rem .45rem}
+}
+.still *, .still *::before,.still *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+.still .jade-count-final{opacity:1}.still .jade-count-visual{display:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.jade-count-final{opacity:1!important}.jade-count-visual{display:none!important}}
+/* Chart labels follow the true value above a common zero baseline. */
+:is(.jade-public,.jade-analytics) .jade-monthly-chart {display:grid;grid-template-columns:2.7rem minmax(0,1fr);height:clamp(12rem,23vh,16rem);padding:0;background:none;gap:.4rem;align-items:stretch}
+:is(.jade-public,.jade-analytics) .jade-monthly-chart .jade-chart-axis{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;padding:1.15rem .2rem 1.65rem 0;gap:0;font-size:.7rem}
+:is(.jade-public,.jade-analytics) .jade-monthly-chart .jade-chart-bars{display:grid;grid-template-columns:repeat(var(--jade-months),minmax(0,1fr));grid-template-rows:1fr;gap:.35rem;padding:1.15rem 0 0;min-height:0}
+:is(.jade-public,.jade-analytics) .jade-monthly-chart .jade-monthly-column{display:grid;grid-template-rows:minmax(0,1fr) 1.65rem;align-items:stretch;gap:0;min-width:0;text-align:center;font-size:.75rem}
+:is(.jade-public,.jade-analytics) .jade-monthly-chart .jade-monthly-track{display:flex;position:relative;flex-direction:column;justify-content:flex-end;align-items:center;gap:0;min-height:0;background:repeating-linear-gradient(to top,transparent 0,transparent calc(25% - 1px),#74bba838 calc(25% - 1px),#74bba838 25%);border-bottom:1px solid #8ecbb9}
+:is(.jade-public,.jade-analytics) .jade-monthly-chart .jade-monthly-bar{display:block;flex:none;width:min(85%,4.5rem);position:relative;background:linear-gradient(180deg,#00765f,#30c994);border-radius:.45rem .45rem 0 0;transform-origin:bottom;animation:jade-bar 700ms var(--jade-ease) backwards}
+:is(.jade-public,.jade-analytics) .jade-monthly-chart .jade-monthly-bar b{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-weight:750;font-size:.74rem;white-space:nowrap;color:var(--jade-ink)}
+.jade-monthly-column:nth-child(2) .jade-monthly-bar{animation-delay:60ms}
+.jade-monthly-column:nth-child(3) .jade-monthly-bar{animation-delay:120ms}
+.jade-monthly-column:nth-child(4) .jade-monthly-bar{animation-delay:180ms}
+.jade-monthly-column:nth-child(5) .jade-monthly-bar{animation-delay:240ms}
+.jade-monthly-column:nth-child(6) .jade-monthly-bar{animation-delay:300ms}
+@media(max-width:480px){:is(.jade-public,.jade-analytics) .jade-monthly-chart .jade-monthly-bar b{font-size:.62rem}:is(.jade-public,.jade-analytics) .jade-monthly-chart .jade-monthly-column{font-size:.68rem}}
+@media(prefers-reduced-motion:no-preference){
+ .still .jade-waves::before{animation:jade-wave 18s ease-in-out infinite alternate paused!important}
+ .still .jade-waves::after{animation:jade-wave-secondary 20s ease-in-out infinite alternate paused!important}
+}
+:is(.jade-public,.jade-analytics) :is(input[type=checkbox],input[type=radio]){accent-color:var(--jade)}
+:is(.jade-public,.jade-analytics) details[open]>:not(summary){animation:jade-fade 220ms var(--jade-ease)}

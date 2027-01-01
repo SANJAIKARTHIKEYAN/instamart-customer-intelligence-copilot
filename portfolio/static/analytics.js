@@ -1,5 +1,65 @@
 "use strict";
 const id = name => document.getElementById(name);
+/* Presentation-only preferences and visual counters. The unmodified final
+ * values remain in the DOM and accessibility tree throughout the animation. */
+window.instamartMotion = (() => {
+  const key = "instamart-ui-motion";
+  const preference = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : null;
+  let enabled = true;
+  try { enabled = localStorage.getItem(key) !== "off"; } catch {}
+  const running = new Map();
+  const button = id("pause");
+  const active = () => enabled && !preference?.matches;
+  function stopAll() { for (const stop of [...running.values()]) stop(); }
+  function sync() {
+    document.body.classList.toggle("still", !active());
+    button?.setAttribute("aria-checked", String(active()));
+    if (button) button.title = active() ? "Pause animations" : "Enable animations (respects system preference)";
+    if (!active()) stopAll();
+  }
+  if (button) button.addEventListener("click", () => {
+    enabled = !active();
+    try { localStorage.setItem(key, enabled ? "on" : "off"); } catch {}
+    sync();
+  });
+  preference?.addEventListener?.("change", sync);
+  sync();
+  function animate(node) {
+    if (!node || !active() || !node.isConnected || typeof requestAnimationFrame !== "function") return;
+    running.get(node)?.();
+    const original = node.querySelector(".jade-count-final")?.textContent ?? node.textContent;
+    const match = /^(₹?)(-?[\d,]+)(\.\d+)?(%?)$/.exec(original.trim());
+    if (!match) return;
+    const target = Number(match[2].replaceAll(",", "") + (match[3] || ""));
+    if (!Number.isFinite(target) || target === 0) return;
+    const decimals = match[3] ? match[3].length - 1 : 0;
+    const real = document.createElement("span"), visual = document.createElement("span");
+    real.className = "jade-count-final"; real.textContent = original;
+    visual.className = "jade-count-visual"; visual.setAttribute("aria-hidden", "true");
+    node.replaceChildren(real, visual);
+    node.classList.add("jade-counting");
+    const format = n => match[1] + n.toLocaleString("en-IN", {minimumFractionDigits:decimals,maximumFractionDigits:decimals}) + match[4];
+    visual.textContent = format(0);
+    let frame = 0, start;
+    function stop() {
+      cancelAnimationFrame(frame);
+      node.classList.remove("jade-counting");
+      node.replaceChildren(document.createTextNode(original));
+      running.delete(node);
+    }
+    function tick(now) {
+      if (!node.isConnected || !active()) { stop(); return; }
+      start ??= now;
+      const part = Math.min(1, (now-start)/800);
+      if (part === 1) { stop(); return; }
+      visual.textContent = format(target * (1-Math.pow(1-part,3)));
+      frame = requestAnimationFrame(tick);
+    }
+    running.set(node, stop);
+    frame = requestAnimationFrame(tick);
+  }
+  return {animate, stopAll};
+})();
 const count = n => n.toLocaleString("en-IN");
 const money = n => "₹" + n.toLocaleString("en-IN", {minimumFractionDigits:2, maximumFractionDigits:2});
 const pct = n => (100*n).toFixed(1) + "%";
@@ -19,10 +79,31 @@ function action(label, onClick) {
   button.onclick = onClick;
   return button;
 }
-function stats(pairs) {
+function metricIcon(name) {
+  const paths = {
+    customer: "M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m6-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8m7 4a4 4 0 0 1 4 4v2m-4-18a4 4 0 0 1 0 8",
+    order: "M3 4h2l2 12h12l2-8H6m3 12h.01m9 0h.01",
+    complete: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M7 12l3 3 7-7",
+    revenue: "M5 6c0-2 3-3 7-3s7 1 7 3-3 3-7 3-7-1-7-3zm0 0v6c0 2 3 3 7 3s7-1 7-3V6m-14 6v6c0 2 3 3 7 3s7-1 7-3v-6"
+  };
+  const ns="http://www.w3.org/2000/svg";
+  const svg=document.createElementNS(ns,"svg");
+  for(const [k,v] of Object.entries({viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":1.8,"stroke-linecap":"round","stroke-linejoin":"round"})) svg.setAttribute(k,v);
+  const path=document.createElementNS(ns,"path"); path.setAttribute("d",paths[name]);svg.append(path);
+  return svg;
+}
+function stats(pairs, icons = []) {
   const box = el("div");
   box.className = pairs.length === 6 ? "stats six" : "stats";
-  for (const [key, value] of pairs) box.append(el("section", key, el("strong", value)));
+  for (const [index, [key, value]] of pairs.entries()) {
+    const icon = el("span", ...(icons[index] ? [metricIcon(icons[index])] : []));
+    icon.className = "jade-stat-icon"; icon.setAttribute("aria-hidden", "true");
+    const label = el("span", key); label.className = "jade-stat-label";
+    const number = el("strong", value); number.className = "jade-count-target";
+    const card = el("section", ...(icons[index] ? [icon] : []), label, number);
+    if (icons[index]) card.classList.add("jade-stat-with-icon");
+    box.append(card);
+  }
   return box;
 }
 function table(title, columns, rows) {
@@ -71,34 +152,90 @@ async function api(path) {
 }
 function monthly(rows) {
   const chart = el("div");
-  chart.className = "chart";
+  chart.className = "chart jade-monthly-chart";
   chart.setAttribute("aria-hidden", "true");
-  const max = Math.max(...rows.map(r => r.revenue_inr));
-  const ns = "http://www.w3.org/2000/svg";
-  for (const row of rows) {
-    const svg = document.createElementNS(ns, "svg");
-    const rect = document.createElementNS(ns, "rect");
-    const value = row.revenue_inr / max * 100;
-    rect.setAttribute("y", (100-value) + "%");
-    rect.setAttribute("height", value + "%");
-    rect.setAttribute("width", "100%");
-    svg.append(rect);
-    const month = new Date(row.month+"-01T00:00:00").toLocaleString("en",{month:"short"});
-    chart.append(el("div", el("b", "₹" + Math.round(row.revenue_inr/1000) + "k"), svg, month));
+  const orders = action("Orders", () => render("completed"));
+  const revenue = action("Revenue", () => render("revenue_inr"));
+  const toggle = el("div", orders, revenue); toggle.className = "jade-chart-toggle";
+  toggle.setAttribute("role", "group"); toggle.setAttribute("aria-label", "Monthly chart metric");
+  const title = el("h3", "Monthly completed orders");
+  const note = el("p", "April – September 2025 · Completed orders only");
+  function render(metric) {
+    const isRevenue = metric === "revenue_inr";
+    title.textContent = isRevenue ? "Monthly revenue" : "Monthly completed orders";
+    note.textContent = isRevenue ? "April – September 2025 · Revenue rounded to thousands" : "April – September 2025 · Completed orders only";
+    orders.setAttribute("aria-pressed", String(!isRevenue));
+    revenue.setAttribute("aria-pressed", String(isRevenue));
+    const max = Math.max(1, ...rows.map(r => Number(r[metric]) || 0));
+    const rough = max / 4;
+    const magnitude = 10 ** Math.floor(Math.log10(rough));
+    const step = [1, 2, 2.5, 5, 10].map(v => v * magnitude).find(v => v >= rough) || max;
+    const ceiling = step * 4;
+    const axis = el("div"); axis.className="jade-chart-axis";
+    for (let tick=4; tick>=0; tick--) {
+      const value=tick*step;
+      axis.append(el("span", isRevenue ? "₹"+Math.round(value/1000)+"k" : count(Math.round(value))));
+    }
+    const bars=el("div"); bars.className="jade-chart-bars";
+    bars.style.setProperty("--jade-months",String(Math.max(1, rows.length)));
+    for (const row of rows) {
+      const value = Math.max(0, Math.min(100,(Number(row[metric]) || 0) / ceiling * 100));
+      const bar=el("div",el("b",isRevenue ? "₹" + Math.round(row.revenue_inr/1000) + "k" : count(row.completed)));
+      bar.className="jade-monthly-bar";bar.style.height=value+"%";
+      const track=el("div",bar);track.className="jade-monthly-track";
+      const month = new Date(row.month+"-01T00:00:00").toLocaleString("en",{month:"short"});
+      const column=el("div",track,el("span",month));column.className="jade-monthly-column";
+      bars.append(column);
+    }
+    chart.replaceChildren(axis,bars);
+
   }
+  render("completed");
   const data = table("Monthly totals", ["Month","Buyers","Completed","Revenue"],
     rows.map(r => [r.month,r.buyers,count(r.completed),money(r.revenue_inr)]));
-  return el("section", el("h3","Monthly revenue"), el("p","April – September 2025 · Rounded to thousands"),
-    chart, el("details",el("summary","Show exact monthly figures"),data));
+  const heading = el("div",title,toggle); heading.className = "jade-panel-heading";
+  return el("section", heading, note, chart, el("details",el("summary","Show exact monthly figures"),data));
 }
-function overview([s,a]) {
-  const panels = el("div",monthly(a.months),el("section",el("h3","Product mix"),
+function segmentDonut(data) {
+  const panel = el("section",el("h3","Customer segments"));
+  if (!data || !Array.isArray(data.groups) || !Number.isFinite(data.eligible) || data.eligible <= 0) {
+    panel.append(el("p","Segment breakdown unavailable. Open Segments to retry."));
+    return panel;
+  }
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns,"svg"); svg.setAttribute("viewBox","0 0 120 120");
+  svg.setAttribute("aria-hidden","true");
+  const colors = ["#00695D","#39DDA2","#F0CA49","#A28BE7"];
+  let offset = 0;
+  for (const [index, group] of data.groups.entries()) {
+    const share = Math.max(0, Math.min(100-offset,100*group.customers/data.eligible));
+    if (!Number.isFinite(share) || share <= 0) continue;
+    const circle = document.createElementNS(ns,"circle");
+    for (const [name,value] of Object.entries({cx:60,cy:60,r:45,pathLength:100,fill:"none",stroke:colors[index%colors.length],"stroke-width":24,"stroke-dasharray":share+" "+(100-share),"stroke-dashoffset":-offset})) circle.setAttribute(name,value);
+    svg.append(circle); offset += share;
+  }
+  const center = el("div",el("strong",count(data.eligible)),el("span","Eligible buyers")); center.className="jade-donut-center";
+  center.querySelector("strong").className="jade-count-target";
+  const ring = el("div",svg,center); ring.className="jade-donut";
+  const legend = el("ul"); legend.className="jade-segment-legend";
+  for(const [index,group] of data.groups.entries()) {
+    const marker=el("span"); marker.className="jade-segment-marker jade-segment-color-"+(index%colors.length);
+    marker.setAttribute("aria-hidden","true");
+    legend.append(el("li",marker,el("span",group.segment),el("b",pct(group.customers/data.eligible)+" ("+count(group.customers)+")")));
+  }
+  const body=el("div",ring,legend); body.className="jade-donut-layout";
+  panel.append(body,el("p","RFM · Completed orders through 30 September 2025"));
+  return panel;
+}
+function overview([s,a,segmentData]) {
+  const panels = el("div",monthly(a.months),segmentDonut(segmentData)); panels.className = "panels jade-overview-panels";
+  const mainStats = stats([["Customers",count(s.customers)],["Orders · all statuses",count(s.orders)],["Completed orders",count(s.completed)],["Revenue",money(s.revenue_inr)]],["customer","order","complete","revenue"]);
+  mainStats.classList.add("jade-primary-stats");
+  const extras=stats([["Unique buyers",count(s.buyers)],["Products",s.products]]);
+  const productMix=el("section",el("h3","Product mix"),
     table("Completed orders by category",["Category","Orders","Revenue"],
-      a.categories.map(r=>[r.category,count(r.completed),bar(r.revenue_inr,s.revenue_inr,money(r.revenue_inr))]))));
-  panels.className = "panels";
-  return [stats([["Revenue",money(s.revenue_inr)],["All customers",count(s.customers)],
-    ["Unique buyers",count(s.buyers)],["Orders · all statuses",count(s.orders)],
-    ["Completed orders",count(s.completed)],["Products",s.products]]), panels,
+      a.categories.map(r=>[r.category,count(r.completed),bar(r.revenue_inr,s.revenue_inr,money(r.revenue_inr))])));
+  return [mainStats,panels,extras,productMix,
     el("section",el("h3","Customers by city"), el("p","Buyers completed at least one order. Monthly buyers can appear in multiple months."),
       table("City totals",["City","Customers","Buyers","Completed","Revenue"],
         a.cities.map(r=>[r.city,r.customers,r.buyers,count(r.completed),money(r.revenue_inr)])))];
@@ -169,23 +306,30 @@ function customers(data) {
       ["Customer ID","City","RFM segment"],data.items.map(r=>[customerLink(r.customer_id),r.city,r.segment||"Unassigned"])),pager)];
 }
 const publicDemo = Boolean(id("intelligence"));
+const returnsPanel = id("returns");
 const views = publicDemo ? {overview,customers,segments} : {overview,customers,segments,retention,evaluation};
 async function load(focus=false) {
   const ticket = ++version;
   const view = current;
   id("state").textContent = "Loading history…";
   id("retry").hidden = true;
+  if (returnsPanel && content.contains(returnsPanel)) id("intelligence").append(returnsPanel);
+  window.instamartMotion.stopAll();
   content.replaceChildren();
   if (focus) id("heading").focus();
   try {
     let data;
-    if (view === "overview") data = await Promise.all([api("summary"),api("analytics")]);
+    if (view === "overview") data = await Promise.all([api("summary"),api("analytics"),api("segments").catch(()=>null)]);
     else if (view === "customers") {
       query.set("page",page);
       data = await api("customers?" + query);
     } else data = await api(view);
     if (ticket !== version) return;
-    content.replaceChildren(...views[view](data));
+    const nodes = views[view](data);
+    if (view === "overview" && returnsPanel) nodes.splice(2,0,returnsPanel);
+    content.replaceChildren(...nodes);
+    window.instamartMotion.stopAll();
+    content.querySelectorAll(".jade-count-target").forEach(window.instamartMotion.animate);
     id("state").textContent = view==="customers" ? data.total + (data.total === 1 ? " result" : " results") + " · Page " + page : "";
   } catch {
     if (ticket !== version) return;
@@ -195,35 +339,35 @@ async function load(focus=false) {
 }
 function navigate(focus) {
   const hash = location.hash.slice(1);
+  const selected = ["overview","compare","customers","segments","retention","evaluation","support"].includes(hash) ? hash : "overview";
   if (publicDemo) {
-    const support = hash === "support";
+    const support = selected === "support";
+    const analysis = Object.hasOwn(views, selected) || selected === "evaluation";
+    if (returnsPanel && content.contains(returnsPanel)) id("intelligence").append(returnsPanel);
     id("intelligence").hidden = support;
     id("copilot").hidden = !support;
-    id("open-support").setAttribute("aria-pressed", String(support));
-    id("open-intelligence").setAttribute("aria-pressed", String(!support));
-    const analysis = Object.hasOwn(views, hash) || hash === "evaluation" ||
-        (!hash && location.pathname === "/analytics");
-    id("comparison").hidden = analysis || hash === "retention";
-    id("returns").hidden = analysis;
-    id("reports").hidden = !analysis;
+    id("comparison").hidden = support || analysis || selected === "retention";
+    returnsPanel.hidden = support || (analysis && selected !== "overview" && selected !== "evaluation");
+    id("reports").hidden = support || !analysis;
     for (const link of document.querySelectorAll("nav a")) {
-      if (link.hash === (hash === "retention" ? "#retention" : "#compare"))
-        link.setAttribute("aria-current","page");
+      if (link.hash.slice(1) === selected) link.setAttribute("aria-current","page");
       else link.removeAttribute("aria-current");
     }
     id("detail").close();
     if (support || !analysis) {
       version++;
-      if (!support) window.loadComparison();
+      window.instamartMotion.stopAll();
+      if (!support && selected !== "retention") window.loadComparison();
+      if (!support && !returnsPanel.hidden) returnsPanel.querySelectorAll(".jade-count-target").forEach(window.instamartMotion.animate);
       return;
     }
     focus = false;
   }
-  current = Object.hasOwn(views,hash) ? hash : "overview";
+  current = Object.hasOwn(views,selected) ? selected : "overview";
   for (const link of document.querySelectorAll("nav a")) {
     if (link.hash.slice(1)===current) {
       link.setAttribute("aria-current","page");
-      id("heading").textContent = link.textContent;
+      id("heading").textContent = publicDemo && current==="overview" ? "Customer analytics" : (link.lastChild.textContent || link.textContent).trim();
     } else link.removeAttribute("aria-current");
   }
   filters.hidden = current!=="customers";

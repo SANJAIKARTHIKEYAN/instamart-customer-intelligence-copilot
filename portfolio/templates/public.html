@@ -9,32 +9,29 @@
 <script defer src="/static/public.js"></script>
 <script defer src="/static/analytics.js"></script>
 </head>
-<body>
-<div class="sky" aria-hidden="true">
-<svg viewBox="0 0 80 80"><path fill="#ff9958" d="M9 72Q37 7 54 27T9 72"/><path stroke="#de6826" stroke-width="3" d="M29 36l8 7m-6 8 6 6"/><path fill="#249a76" d="M49 30Q39 1 51 5Q61 8 54 24Q68 0 74 12Q78 19 58 26Q81 22 77 32Q73 40 49 30"/></svg>
-<svg viewBox="0 0 80 80"><path fill="#f4bb49" d="M10 25H70L65 73H15Z"/><path fill="none" stroke="#00695d" stroke-width="5" d="M26 32V21a14 14 0 0 1 28 0v11M28 53q12 14 24 0"/></svg>
-<svg viewBox="0 0 80 80"><path fill="#ed7755" d="M40 24C-6 3 6 78 33 71L40 69C68 86 90 7 47 21Z"/><path fill="#158360" d="M41 23Q43 0 67 6Q63 23 41 23M40 25Q23 28 24 8Q40 7 40 25"/></svg>
-<svg viewBox="0 0 80 80"><g fill="none" stroke="#168a77" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M4 12H15L25 56H65M21 44H64L73 21H18M36 23V41M53 23V41"/><circle cx="31" cy="67" r="4"/><circle cx="59" cy="67" r="4"/></g></svg>
-<svg viewBox="0 0 80 80"><circle cx="40" cy="42" r="29" fill="#ffb443"/><path fill="#18865b" d="M40 19Q38 -2 67 5Q61 20 40 19"/></svg>
-</div>
-
-<header><div><strong><svg width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#00695d"/><path d="M10 24V16M18 24V9M26 24V13" stroke="#adf4c1" stroke-width="4" stroke-linecap="round"/></svg> Instamart</strong><div class="route" aria-hidden="true"><svg viewBox="0 0 80 52"><path stroke="#7ccbb1" stroke-width="2" d="M0 24H14M6 31H16M4 18H10"/><g><path fill="#00695d" d="M15 41V30H40L44 37H54L61 22H66L73 41Z"/><rect x="16" y="13" width="23" height="19" rx="3" fill="#f7b855"/><path fill="none" stroke="#fff" stroke-width="2" d="M22 20q5 11 11 0"/><path stroke="#123633" stroke-width="3" fill="none" d="M64 30L60 16H53M18 31H44"/><path stroke="#168a77" stroke-width="7" stroke-linecap="round" d="M43 26L49 15"/><path stroke="#123633" stroke-width="4" fill="none" d="M43 26L51 28L50 37M48 15L54 21L60 18"/><circle cx="51" cy="9" r="6" fill="#efaa72"/><path fill="#00695d" d="M45 12Q40 0 53 2L60 8H50L49 12Z"/></g><g class="wheels" fill="#fff" stroke="#113b35" stroke-width="4"><circle cx="26" cy="43" r="7"/><circle cx="66" cy="43" r="7"/></g></svg></div>
-<small title="Read-only demo">Synthetic data</small><button id="pause" aria-label="Pause motion">Ⅱ</button></div></header>
-
+<body class="jade-public">
+<div class="jade-waves" aria-hidden="true"></div>
+<div class="jade-shell">
+<aside class="jade-sidebar">
+  <div class="jade-brand"><strong>Instamart</strong><span>Customer Intelligence</span></div>
+  <nav aria-label="Customer reports">
+    <a href="#overview"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg>Overview</a>
+    <a href="#compare"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14l-4-4m4 4l-4 4M19 17H5l4-4m-4 4l4 4"/></svg>Compare shoppers</a>
+    <a href="#customers"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m6-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8m7 4a4 4 0 0 1 4 4v2m-4-18a4 4 0 0 1 0 8"/></svg>Customers</a>
+    <a href="#segments"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h8v8H3z M13 3h8v8h-8z M3 13h8v8H3z M13 13h8v8h-8z"/></svg>Segments</a>
+    <a href="#retention"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.1 6.2M20 4v7h-7"/></svg>September returns</a>
+    <a href="#support"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.1 6.9L21 11l-6.9 2.1L12 20l-2.1-6.9L3 11l6.9-2.1z"/></svg>Support Copilot</a>
+  </nav>
+</aside>
+<div class="jade-workspace">
+<header class="jade-toolbar"><div>
+  <small title="Read-only demo">Synthetic data · Apr–Sep 2025</small>
+  <button id="pause" class="jade-motion-switch" type="button" role="switch" aria-label="Animation and background motion" aria-checked="true"><span class="jade-switch-track" aria-hidden="true"><span></span></span><span>Motion</span></button>
+</div></header>
 <main>
-<div class="switch" role="group" aria-label="Main views">
-  <button id="open-intelligence" aria-pressed="true">Customer Intelligence</button>
-  <button id="open-support" aria-pressed="false">Support Copilot</button>
-</div>
 <noscript>Enable JavaScript for predictions and support examples.</noscript>
 <div id="intelligence" class="view">
-<nav aria-label="Customer reports">
-  <a href="#compare">Compare shoppers</a>
-  <a href="#retention">September returns</a>
-  <a href="#overview">Overview</a>
-  <a href="#customers">Customers</a>
-  <a href="#segments">Segments</a>
-</nav>
+
 <div id="comparison">
   <h1>Will these shoppers return?</h1>
   <p>Both spent ₹{{ profiles.occasional.monetary }} before 1 September 2025. Only order count and time since the last order differ.</p>
@@ -54,14 +51,17 @@
   {% if cohort and cohort.eligible %}
   {% set total = cohort.eligible %}{% set back = cohort.returned %}
   <p>Of {{ "{:,}".format(total) }} shoppers with a completed order before September, {{ back }} completed another order that month.</p>
-  <div class="row"><b>Returned · {{ back }}</b><b>Lapsed · {{ total - back }}</b></div>
-  <progress max="{{ total }}" value="{{ back }}" aria-label="September returns"></progress>
-  <div class="row numbers"><strong>{{ "%.2f"|format(100*back/total) }}%</strong><strong>{{ "%.2f"|format(100*(total-back)/total) }}%</strong></div>
+  <div class="jade-return-cards">
+    <section><div class="row"><b>Returned · {{ back }}</b><strong class="jade-count-target">{{ "%.2f"|format(100*back/total) }}%</strong></div>
+      <progress max="{{ total }}" value="{{ back }}" aria-label="September returns"></progress></section>
+    <section><div class="row"><b>Lapsed · {{ total - back }}</b><strong class="jade-count-target">{{ "%.2f"|format(100*(total-back)/total) }}%</strong></div>
+      <progress max="{{ total }}" value="{{ total - back }}" aria-label="September lapses"></progress></section>
+  </div>
   {% else %}<p>Return data is unavailable. Reload to try again.</p>{% endif %}
 </article>
 <div id="reports" hidden>
+<h1 tabindex="-1" id="heading">Customer analytics</h1>
 <p>1 April – 30 September 2025 · Revenue includes only completed orders.</p>
-<h2 tabindex="-1" id="heading"></h2>
 <form id="filters" hidden autocomplete="off">
 {% if not config.READ_ONLY_DEMO %}
 <div><label for="q">Customer ID or city</label>
@@ -98,4 +98,4 @@
 
 </div>
 
-</main></body></html>
+</main></div></div></body></html>

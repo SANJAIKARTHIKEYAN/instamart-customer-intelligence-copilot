@@ -191,3 +191,24 @@ if (!fixed) {
 }
 byId("retry").onclick = () => retryAction();
 connect();
+
+// Presentation preference, separate from prediction inputs and response state.
+(() => {
+  const key = "instamart-ui-motion";
+  const button = byId("pause");
+  const preference = matchMedia("(prefers-reduced-motion: reduce)");
+  let enabled = true;
+  try { enabled = localStorage.getItem(key) !== "off"; } catch {}
+  function sync() {
+    const active = enabled && !preference.matches;
+    document.body.classList.toggle("still", !active);
+    button?.setAttribute("aria-checked", String(active));
+  }
+  button?.addEventListener("click", () => {
+    enabled = document.body.classList.contains("still");
+    try { localStorage.setItem(key, enabled ? "on" : "off"); } catch {}
+    sync();
+  });
+  preference.addEventListener?.("change", sync);
+  sync();
+})();

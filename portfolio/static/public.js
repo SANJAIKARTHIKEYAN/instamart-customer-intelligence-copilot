@@ -1,19 +1,6 @@
 "use strict";
 (() => {
   const $ = (key) => document.getElementById(key);
-  let still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  function motion() {
-    document.body.classList.toggle("still", still);
-    const btn = $("pause");
-    btn.textContent = still ? "▶" : "Ⅱ";
-    btn.title = still ? "Enable motion" : "Pause motion";
-    btn.setAttribute("aria-label", btn.title);
-  }
-  motion();
-  $("pause").onclick = () => {
-    still = !still;
-    motion();
-  };
   function enhance(id) {
     const source = $(id),
       btn = document.createElement("button"),
@@ -185,6 +172,7 @@
         track,
         row,
       );
+      window.instamartMotion?.animate(box.querySelector("strong"));
     } catch (error) {
       failed(box, error, () => score(box));
     }
@@ -275,12 +263,6 @@
     if (location.hash === "#support")
       lookups.splice(0).forEach((show) => show());
   }
-  $("open-support").onclick = () => {
-    location.hash = "support";
-  };
-  $("open-intelligence").onclick = () => {
-    location.hash = "compare";
-  };
   window.addEventListener("hashchange", startSupport);
   startSupport();
 })();

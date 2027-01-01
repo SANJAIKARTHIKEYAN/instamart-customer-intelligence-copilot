@@ -71,3 +71,34 @@ dt{background:#e1f4ed;color:#10584d;font-weight:700;border-radius:6px;width:26px
 .presets strong{font-size:18px}
 .presets button span{font-weight:400;color:#415654}
 .presets button[aria-pressed=true]{background:#e1f4ed;border-color:var(--teal);box-shadow:inset 4px 0 var(--teal)}
+
+/* Fresh Jade on the existing full prediction and policy surface. */
+:root { --teal:#00695D; --line:#c4e9dd; color:#082f29; background:#D1FAE5; }
+body.jade-prediction {min-height:100vh;isolation:isolate;background:linear-gradient(135deg,#D1FAE5,#a3ead9 60%,#F8FAFC);background-attachment:fixed}
+.jade-prediction .jade-waves{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:-1}
+.jade-prediction .jade-waves:before{content:"";position:absolute;inset:-45% -30%;background:radial-gradient(ellipse at 55% 3%,transparent 43%,#e8fff4ab 46%,#c5fff1bb 49%,#90eedb66 54%,transparent 60%);transform:rotate(-24deg);animation:jade-private-wave 18s ease-in-out infinite alternate}
+@keyframes jade-private-wave{to{transform:rotate(-16deg) translate(8%,5%)}}
+.jade-prediction :is(header,form,section){background:#effff8ac;border-color:#fff;box-shadow:0 10px 25px #00695d12;backdrop-filter:blur(12px)}
+.jade-prediction .result{background:linear-gradient(145deg,#066f61,#115b51);color:white}
+.jade-prediction :is(button,a,input,select,summary){transition:background-color 200ms,color 200ms,border-color 200ms,box-shadow 200ms,transform 200ms}
+.jade-prediction :is(button,a,summary):not(:disabled):active{transform:scale(.98)}
+.jade-prediction :is(input,select):focus-visible{box-shadow:0 0 0 4px #00695d22}
+.jade-prediction section{animation:jade-private-arrive 300ms ease-out}
+@keyframes jade-private-arrive{from{opacity:0;translate:0 6px}to{opacity:1;translate:0 0}}
+.jade-prediction #arc{transition:stroke-dasharray 900ms cubic-bezier(.22,.8,.26,1)}
+.jade-prediction .jade-motion-switch{min-height:40px;display:flex;align-items:center;gap:.4rem;white-space:nowrap;font-size:.75rem;border-radius:999px;border:1px solid #fff;padding:.4rem .55rem}
+.jade-prediction .jade-switch-track{width:32px;height:19px;display:flex;align-items:center;padding:3px;border-radius:999px;background:#a7bcb6;transition:background 200ms}
+.jade-prediction .jade-switch-track>span{width:13px;height:13px;border-radius:50%;background:#fff;transition:transform 200ms;flex:none}
+.jade-prediction .jade-motion-switch[aria-checked=true] .jade-switch-track{background:#00695D}
+.jade-prediction .jade-motion-switch[aria-checked=true] .jade-switch-track>span{transform:translateX(13px)}
+@media(max-width:520px){.jade-prediction .jade-motion-switch>span:last-child{display:none}.jade-prediction .bar{gap:4px}.jade-prediction .brand svg{display:none}}
+.still *, .still *::before,.still *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media(prefers-reduced-motion:no-preference){
+ .still .jade-motion-switch .jade-switch-track{transition:background 200ms!important}
+ .still .jade-motion-switch .jade-switch-track>span{transition:transform 200ms!important}
+}
+@media(prefers-reduced-motion:no-preference){
+ .jade-prediction.still .jade-waves::before{animation:jade-private-wave 18s ease-in-out infinite alternate paused!important}
+}
+.jade-prediction :is(input[type=checkbox],input[type=radio]){accent-color:#00695D}
