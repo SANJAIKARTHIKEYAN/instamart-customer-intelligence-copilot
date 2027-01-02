@@ -122,6 +122,10 @@ class RenderDemoTests(TestCase):
             self.assertIn('class="jade-public"', html)
             self.assertIn('class="jade-waves"', html)
             self.assertIn('role="switch" aria-label="Animation and background motion"', html)
+            self.assertIn('id="jade-navigation"', html)
+            self.assertIn('id="jade-nav-toggle"', html)
+            self.assertIn('aria-controls="jade-navigation"', html)
+            self.assertIn('id="jade-nav-close"', html)
             for view in ("overview", "compare", "customers", "segments", "retention", "support"):
                 self.assertIn(f'href="#{view}"', html)
             self.assertNotIn("Model evaluation", html)

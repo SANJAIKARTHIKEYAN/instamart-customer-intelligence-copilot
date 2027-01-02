@@ -141,7 +141,7 @@ function bar(value, max, label) {
   meter.setAttribute("aria-hidden","true");
   return el("span", meter, label);
 }
-async function api(path) {
+async function requestReport(path) {
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), 10000);
   try {
@@ -149,6 +149,20 @@ async function api(path) {
     if (!response.ok) throw Error();
     return await response.json();
   } finally { clearTimeout(timer); }
+}
+// Brief in-memory reuse for immutable public demo aggregates. No customer
+// records, authenticated dashboards, model requests or failed responses are cached.
+const publicReportCache = new Map();
+function api(path) {
+  if (!publicDemo || !["summary", "analytics", "segments"].includes(path)) return requestReport(path);
+  const entry = publicReportCache.get(path);
+  if (entry && entry.expires > Date.now()) return entry.promise;
+  const promise = requestReport(path).catch(error => {
+    if (publicReportCache.get(path)?.promise === promise) publicReportCache.delete(path);
+    throw error;
+  });
+  publicReportCache.set(path, {promise, expires: Date.now() + 30000});
+  return promise;
 }
 function monthly(rows) {
   const chart = el("div");
@@ -312,6 +326,7 @@ async function load(focus=false) {
   const ticket = ++version;
   const view = current;
   id("state").textContent = "Loading history…";
+  content.setAttribute("aria-busy","true");
   id("retry").hidden = true;
   if (returnsPanel && content.contains(returnsPanel)) id("intelligence").append(returnsPanel);
   window.instamartMotion.stopAll();
@@ -335,6 +350,8 @@ async function load(focus=false) {
     if (ticket !== version) return;
     id("state").textContent = "Could not load this report. Please try again.";
     id("retry").hidden = false;
+  } finally {
+    if (ticket === version) content.setAttribute("aria-busy","false");
   }
 }
 function navigate(focus) {
@@ -356,6 +373,7 @@ function navigate(focus) {
     id("detail").close();
     if (support || !analysis) {
       version++;
+      content.setAttribute("aria-busy","false");
       window.instamartMotion.stopAll();
       if (!support && selected !== "retention") window.loadComparison();
       if (!support && !returnsPanel.hidden) returnsPanel.querySelectorAll(".jade-count-target").forEach(window.instamartMotion.animate);

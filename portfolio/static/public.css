@@ -806,3 +806,56 @@ body.jade-public {color:var(--jade-ink);background:radial-gradient(ellipse at 8%
  .still .jade-motion-switch .jade-switch-track{transition:background 200ms!important}
  .still .jade-motion-switch .jade-switch-track>span{transition:transform 200ms var(--jade-ease)!important}
 }
+
+/* Faster Fresh Jade navigation, with an expanded desktop default and a compact
+   sliding drawer on small displays. Without JS, the original nav remains. */
+.jade-public .jade-brand {position:relative}
+.jade-public .jade-brand-copy {display:flex;flex-direction:column;gap:.15rem;min-width:0}
+.jade-public .jade-brand-mark {display:none}
+.jade-public #jade-nav-toggle:not([hidden]) {margin-right:auto;display:grid;place-items:center;flex:none;width:42px;height:42px;padding:0;border-radius:.85rem}
+.jade-public #jade-nav-close:not([hidden]) {display:grid;place-items:center;width:38px;height:38px;line-height:1;font-size:1.55rem;padding:0;margin-left:auto;border-radius:.75rem}
+.jade-public .jade-sidebar nav a {position:relative;min-width:0}
+.jade-public .jade-sidebar nav a .jade-nav-label {min-width:0}
+.jade-public .jade-sidebar nav[data-slider-ready=true] {position:relative}
+.jade-public .jade-sidebar nav[data-slider-ready=true]::before {
+ content:"";position:absolute;inset:0 0 auto;height:var(--selection-height);
+ transform:translateY(var(--selection-top));border-radius:.85rem;
+ background:linear-gradient(180deg,#087f65,var(--jade));
+ box-shadow:0 5px 14px #00695d29;pointer-events:none;
+ transition:transform 210ms var(--jade-ease),height 210ms var(--jade-ease);
+}
+.jade-public .jade-sidebar nav[data-slider-ready=true] a[aria-current=page] {background:transparent;box-shadow:none;border-color:transparent}
+.jade-public .jade-sidebar nav[data-slider-ready=true] a:hover:not([aria-current=page]) {transform:none}
+.jade-public .jade-sidebar {background:rgba(239,255,248,.90);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+.jade-public #intelligence:not([hidden]),.jade-public #copilot:not([hidden]) {animation:jade-route-in 150ms ease-out}
+@media(min-width:881px) {
+ .jade-public .jade-shell[data-nav-ready=true] {transition:grid-template-columns 220ms var(--jade-ease)}
+ .jade-public .jade-shell[data-nav-expanded=false] {grid-template-columns:4.65rem minmax(0,1fr)}
+ .jade-public .jade-shell[data-nav-ready=true] .jade-sidebar {min-width:0;overflow:hidden}
+ .jade-public .jade-shell[data-nav-expanded=false] .jade-brand {padding:.45rem 0;align-items:center}
+ .jade-public .jade-shell[data-nav-expanded=false] .jade-brand-copy {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .jade-public .jade-shell[data-nav-expanded=false] .jade-brand-mark {display:grid;place-items:center;width:2.5rem;height:2.5rem;border-radius:.8rem;background:var(--jade);color:#fff;font-size:1.35rem;font-weight:800}
+ .jade-public .jade-shell[data-nav-expanded=false] .jade-sidebar nav a {gap:.5rem;padding:.7rem;white-space:nowrap}
+ .jade-public .jade-shell[data-nav-expanded=false] .jade-sidebar .jade-nav-label {opacity:0;pointer-events:none}
+ .jade-public .jade-sidebar .jade-nav-label {white-space:nowrap;transition:opacity 150ms}
+}
+@media(max-width:880px) {
+ .jade-public .jade-shell[data-nav-ready=true] {grid-template-columns:minmax(0,1fr)}
+ .jade-public .jade-shell[data-nav-ready=true] .jade-sidebar {
+  position:fixed;z-index:120;inset:.6rem auto .6rem .6rem;width:min(18rem,calc(100vw - 1.2rem));min-height:0;overflow:auto;
+  transform:translateX(calc(-100% - 1.2rem));visibility:hidden;transition:transform 230ms var(--jade-ease),visibility 0s 230ms;
+ }
+ .jade-public .jade-shell[data-drawer-open=true] .jade-sidebar {transform:translateX(0);visibility:visible;transition:transform 230ms var(--jade-ease)}
+ .jade-public .jade-shell[data-nav-ready=true] .jade-sidebar nav {display:flex;flex-direction:column}
+ .jade-public .jade-shell[data-nav-ready=true] .jade-sidebar nav a {font-size:.92rem;padding:.8rem;white-space:normal;gap:.85rem}
+ .jade-public .jade-shell[data-nav-ready=true] .jade-brand {display:flex;flex-direction:row;align-items:center}
+ .jade-public .jade-nav-backdrop {position:fixed;inset:0;z-index:119;background:#073c3455;opacity:0;visibility:hidden;transition:opacity 230ms,visibility 0s 230ms}
+ .jade-public .jade-shell[data-drawer-open=true] .jade-nav-backdrop {opacity:1;visibility:visible;transition:opacity 230ms}
+ .jade-public .jade-toolbar>div {justify-content:flex-end;gap:.4rem}
+ .jade-public .jade-toolbar small {flex:0 1 auto}
+ .jade-public #jade-nav-toggle:not([hidden]) {width:38px;height:38px}
+}
+@media(max-width:400px) {
+ .jade-public .jade-toolbar small {font-size:.64rem;padding:.35rem .4rem}
+ .jade-public #pause.jade-motion-switch {padding:.4rem .5rem}
+}

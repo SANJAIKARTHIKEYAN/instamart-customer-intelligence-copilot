@@ -197,3 +197,17 @@ dd{margin:0}
 }
 :is(.jade-public,.jade-analytics) :is(input[type=checkbox],input[type=radio]){accent-color:var(--jade)}
 :is(.jade-public,.jade-analytics) details[open]>:not(summary){animation:jade-fade 220ms var(--jade-ease)}
+
+/* A report is readable immediately: avoid stacked fades on its cards and
+   repeated real-time blur over the moving waves. Data/chart motion stays. */
+@keyframes jade-route-in {from{opacity:.88}to{opacity:1}}
+:is(.jade-public,.jade-analytics) :is(#content section,article,#filters) {
+ backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+:is(.jade-public,.jade-analytics) #content .stats section,
+:is(.jade-public,.jade-analytics) .jade-overview-panels>section {
+ animation:none;animation-delay:0s;
+}
+:is(.jade-public,.jade-analytics) #content>section {animation:jade-route-in 150ms ease-out}
+:is(.jade-public,.jade-analytics) #state:empty {display:none}
+:is(.jade-public,.jade-analytics) #content[aria-busy=true] {min-height:5rem}

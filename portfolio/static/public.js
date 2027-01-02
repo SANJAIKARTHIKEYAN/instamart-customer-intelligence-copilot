@@ -266,3 +266,83 @@
   window.addEventListener("hashchange", startSupport);
   startSupport();
 })();
+
+// Presentation-only rail and mobile drawer. The existing links, hash routes
+// and read-only access controls are untouched.
+(() => {
+  const shell = document.querySelector(".jade-shell");
+  const panel = document.getElementById("jade-navigation");
+  const toggle = document.getElementById("jade-nav-toggle");
+  const close = document.getElementById("jade-nav-close");
+  const backdrop = document.getElementById("jade-nav-backdrop");
+  const nav = panel?.querySelector("nav");
+  if (!shell || !panel || !toggle || !close || !backdrop || !nav) return;
+  const media = window.matchMedia("(max-width: 880px)");
+  let expanded = true;
+  let drawer = false;
+  const links = [...nav.querySelectorAll("a")];
+  for (const link of links) {
+    const label = link.textContent.trim();
+    link.setAttribute("aria-label", label);
+    link.title = label;
+  }
+  function positionMarker() {
+    const active = nav.querySelector('a[aria-current="page"]');
+    if (!active) { delete nav.dataset.sliderReady; return; }
+    const box = active.getBoundingClientRect(), base = nav.getBoundingClientRect();
+    if (!box.height) return;
+    nav.style.setProperty("--selection-top", (box.top - base.top + nav.scrollTop) + "px");
+    nav.style.setProperty("--selection-height", box.height + "px");
+    nav.dataset.sliderReady = "true";
+  }
+  function sync() {
+    const mobile = media.matches;
+    shell.dataset.navExpanded = String(expanded);
+    shell.dataset.drawerOpen = String(mobile && drawer);
+    toggle.setAttribute("aria-expanded", String(mobile ? drawer : expanded));
+    panel.inert = mobile && !drawer;
+    if (mobile && !drawer) panel.setAttribute("aria-hidden","true");
+    else panel.removeAttribute("aria-hidden");
+    close.hidden = !mobile;
+    backdrop.hidden = !mobile;
+    positionMarker();
+  }
+  function openDrawer() { drawer = true; sync(); close.focus(); }
+  function closeDrawer(restore = true) {
+    if (!drawer) return;
+    drawer = false;
+    if (restore) toggle.focus({preventScroll:true});
+    sync();
+  }
+  toggle.hidden = false;
+  shell.dataset.navReady = "true";
+  toggle.addEventListener("click", () => {
+    if (media.matches) { drawer ? closeDrawer() : openDrawer(); }
+    else { expanded = !expanded; sync(); }
+  });
+  close.addEventListener("click", () => closeDrawer());
+  backdrop.addEventListener("click", () => closeDrawer());
+  links.forEach(link => link.addEventListener("click", () => closeDrawer()));
+  window.addEventListener("hashchange", () => { closeDrawer(); positionMarker(); });
+  media.addEventListener?.("change", () => { drawer = false; sync(); });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      if (drawer) closeDrawer();
+      else if (!media.matches && expanded) { expanded = false; sync(); }
+    }
+    if (event.key === "Tab" && media.matches && drawer) {
+      const first = close, last = links[links.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    }
+  });
+  if (typeof MutationObserver === "function") {
+    new MutationObserver(positionMarker).observe(nav, {subtree:true,attributes:true,attributeFilter:["aria-current"]});
+  }
+  if (typeof ResizeObserver === "function") {
+    const observer = new ResizeObserver(positionMarker);
+    observer.observe(nav);
+    links.forEach(link => observer.observe(link));
+  }
+  sync();
+})();

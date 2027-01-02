@@ -12,19 +12,21 @@
 <body class="jade-public">
 <div class="jade-waves" aria-hidden="true"></div>
 <div class="jade-shell">
-<aside class="jade-sidebar">
-  <div class="jade-brand"><strong>Instamart</strong><span>Customer Intelligence</span></div>
+<aside class="jade-sidebar" id="jade-navigation">
+  <div class="jade-brand"><span class="jade-brand-mark" aria-hidden="true">I</span><div class="jade-brand-copy"><strong>Instamart</strong><span>Customer Intelligence</span></div><button type="button" id="jade-nav-close" aria-label="Close navigation" hidden>×</button></div>
   <nav aria-label="Customer reports">
-    <a href="#overview"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg>Overview</a>
-    <a href="#compare"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14l-4-4m4 4l-4 4M19 17H5l4-4m-4 4l4 4"/></svg>Compare shoppers</a>
-    <a href="#customers"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m6-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8m7 4a4 4 0 0 1 4 4v2m-4-18a4 4 0 0 1 0 8"/></svg>Customers</a>
-    <a href="#segments"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h8v8H3z M13 3h8v8h-8z M3 13h8v8H3z M13 13h8v8h-8z"/></svg>Segments</a>
-    <a href="#retention"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.1 6.2M20 4v7h-7"/></svg>September returns</a>
-    <a href="#support"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.1 6.9L21 11l-6.9 2.1L12 20l-2.1-6.9L3 11l6.9-2.1z"/></svg>Support Copilot</a>
+    <a href="#overview"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg><span class="jade-nav-label">Overview</span></a>
+    <a href="#compare"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14l-4-4m4 4l-4 4M19 17H5l4-4m-4 4l4 4"/></svg><span class="jade-nav-label">Compare shoppers</span></a>
+    <a href="#customers"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m6-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8m7 4a4 4 0 0 1 4 4v2m-4-18a4 4 0 0 1 0 8"/></svg><span class="jade-nav-label">Customers</span></a>
+    <a href="#segments"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h8v8H3z M13 3h8v8h-8z M3 13h8v8H3z M13 13h8v8h-8z"/></svg><span class="jade-nav-label">Segments</span></a>
+    <a href="#retention"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.1 6.2M20 4v7h-7"/></svg><span class="jade-nav-label">September returns</span></a>
+    <a href="#support"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.1 6.9L21 11l-6.9 2.1L12 20l-2.1-6.9L3 11l6.9-2.1z"/></svg><span class="jade-nav-label">Support Copilot</span></a>
   </nav>
 </aside>
+<div class="jade-nav-backdrop" id="jade-nav-backdrop" aria-hidden="true" hidden></div>
 <div class="jade-workspace">
 <header class="jade-toolbar"><div>
+  <button type="button" id="jade-nav-toggle" aria-label="Toggle navigation" aria-controls="jade-navigation" aria-expanded="true" hidden><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
   <small title="Read-only demo">Synthetic data · Apr–Sep 2025</small>
   <button id="pause" class="jade-motion-switch" type="button" role="switch" aria-label="Animation and background motion" aria-checked="true"><span class="jade-switch-track" aria-hidden="true"><span></span></span><span>Motion</span></button>
 </div></header>
